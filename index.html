@@ -348,18 +348,50 @@ function updateUserMarker(lat, lon, heading){
   if(follow) map.setView([lat,lon], Math.max(map.getZoom(), 13), { animate:true });
 }
 
+const MAX_PLAUSIBLE_MPS = 100; // ~360 km/sa - bunun üstü kesin GPS sıçramasıdır, YHT azami hızının bir miktar üstü
+
 function onFix(pos){
   const now = pos.timestamp || Date.now();
   const {latitude:lat, longitude:lon, speed, heading, accuracy} = pos.coords;
 
-  let instSpeed = (speed!=null && speed>=0) ? speed : null;
-  if(instSpeed===null && lastFixes.length){
-    const prev = lastFixes[lastFixes.length-1];
-    const dt=(now-prev.t)/1000;
-    if(dt>0.5) instSpeed = haversine(prev.lat,prev.lon,lat,lon)/dt;
+  // Konum kalitesi çok kötüyse (ör. tünelde/dağlık alanda ±100m üzeri hata) bu örneği tamamen atla —
+  // hem konumu hem hızı bozar.
+  const poorFix = (accuracy != null && accuracy > 150);
+
+  let instSpeed = null;
+  if(!poorFix){
+    // Cihazın kendi GNSS hız ölçümü (Doppler tabanlı) varsa ve makulse onu kullan — pozisyon
+    // sıçramalarından çok daha az etkilenir.
+    if(speed != null && speed >= 0 && speed <= MAX_PLAUSIBLE_MPS){
+      instSpeed = speed;
+    } else if(lastFixes.length >= 2){
+      // Son birkaç noktanın TOPLAM mesafesi/TOPLAM süresi: tek çift nokta farkına göre
+      // GPS titremesine çok daha dayanıklı.
+      const windowFixes = lastFixes.slice(-4);
+      const first = windowFixes[0], last = windowFixes[windowFixes.length-1];
+      const dt = (now - first.t)/1000;
+      if(dt > 1.5){
+        const d = haversine(first.lat, first.lon, lat, lon);
+        const candidate = d/dt;
+        if(candidate <= MAX_PLAUSIBLE_MPS) instSpeed = candidate;
+        // aksi halde bu örneği reddet (muhtemel GPS sıçraması), smoothedSpeed'i değiştirme
+      }
+    }
   }
-  if(instSpeed!==null) smoothedSpeed = (smoothedSpeed===null) ? instSpeed : smoothedSpeed*0.7+instSpeed*0.3;
-  lastFixes.push({lat,lon,t:now}); if(lastFixes.length>10) lastFixes.shift();
+
+  if(instSpeed !== null){
+    if(smoothedSpeed === null){
+      smoothedSpeed = instSpeed;
+    } else {
+      // ani değişimi sınırla: bir güncellemede en fazla ~12 km/sa (≈3.3 m/s) değişebilir
+      const maxStep = 3.3;
+      const delta = Math.max(-maxStep, Math.min(maxStep, instSpeed - smoothedSpeed));
+      smoothedSpeed = smoothedSpeed + delta;
+    }
+  }
+  if(!poorFix){
+    lastFixes.push({lat,lon,t:now}); if(lastFixes.length>10) lastFixes.shift();
+  }
 
   $('speedVal').textContent = (smoothedSpeed==null) ? '--' : Math.round(smoothedSpeed*3.6);
   updateUserMarker(lat, lon, (heading!=null && !isNaN(heading)) ? heading : null);
