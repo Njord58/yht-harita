@@ -10,7 +10,7 @@ npm install
 npx expo start
 ```
 
-Çıkan karekodu telefondaki Expo Go ile okut. Tarayıcıda denemek için önce `npm run web:derle`, sonra `npx expo start --web`.
+Çıkan karekodu telefondaki Expo Go ile okut. Android kurulum dosyası GitHub'da "Android APK" iş akışıyla derlenir. Tarayıcıda denemek için önce `npm run web:derle`, sonra `npx expo start --web`.
 
 | Komut | İş |
 |---|---|

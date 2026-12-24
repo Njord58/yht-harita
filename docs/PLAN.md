@@ -281,7 +281,7 @@ Pilot tutmazsa durup kaynak kararını yeniden konuşuruz; diğer hatlara geçme
 
 **Süre daralırsa atılma sırası:** Geçmiş ekranı → C hatları → B hatlarının ince çizimi. Takip, tünel tahmini ve ETA atılmaz.
 
-Arka planda konum izleme ilk sürümde yok; ekran açık kalır. Eğim etkisi de sonraya bırakıldı.
+Android uygulamasında takip ekran kapalıyken de sürer (`docs/notlar/03-arka-plan.md`). Tarayıcıda ekran açık kalmalı. Eğim etkisi de sonraya bırakıldı.
 
 ## 9. Ders tarafı
 
