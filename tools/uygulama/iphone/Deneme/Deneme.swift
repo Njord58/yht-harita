@@ -8,8 +8,27 @@ final class Deneme: XCTestCase {
     func bul(_ yazi: String) -> XCUIElement {
         a.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", yazi)).firstMatch
     }
-    func yazilar() -> String { a.webViews.staticTexts.allElementsBoundByIndex.prefix(45).map(\.label).joined(separator: " | ") }
-    func resim(_ ad: String) { let t = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); t.name = ad; t.lifetime = .keepAlways; add(t) }
+    /// Sayfadaki bütün yazılar tek anlık görüntüden: harita akarken öğe öğe sorgu "bulunamadı" ile düşüyor.
+    func yazilar() -> String {
+        guard let kok = try? a.webViews.firstMatch.snapshot() else { return "" }
+        var son: [String] = []
+        func gez(_ e: XCUIElementSnapshot) { if !e.label.isEmpty && son.last != e.label { son.append(e.label) }; e.children.forEach(gez) }
+        gez(kok); return son.joined(separator: " ")
+    }
+    func gorundu(_ yazi: String, _ sure: TimeInterval) -> Bool {
+        let son = Date().addingTimeInterval(sure)
+        repeat { if yazilar().contains(yazi) { return true }; usleep(500_000) } while Date() < son
+        return false
+    }
+    /// Ekran görüntüsünü küçültüp günlüğe de yazar; dosya sunucusuna ulaşılamayınca buradan bakılır.
+    func resim(_ ad: String) {
+        let g = XCUIScreen.main.screenshot(), t = XCTAttachment(screenshot: g); t.name = ad; t.lifetime = .keepAlways; add(t)
+        let en: CGFloat = 330, b = CGSize(width: en, height: en * g.image.size.height / g.image.size.width)
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1
+        let k = UIGraphicsImageRenderer(size: b, format: f).jpegData(withCompressionQuality: 0.6) { _ in g.image.draw(in: CGRect(origin: .zero, size: b)) }
+        let m = Array(k.base64EncodedString())
+        for i in stride(from: 0, to: m.count, by: 900) { print("RESIM \(ad) \(String(m[i..<min(i + 900, m.count)]))") }
+    }
     /// Ekrandaki öğeler, günlükten okunabilsin diye satır satır.
     func agac() {
         for (ad, u) in [("safari", a), ("ana ekran", ana)] {
@@ -20,12 +39,12 @@ final class Deneme: XCTestCase {
     /// Dokunur ve beklenen yazının çıkmasını bekler.
     func dokun(_ yazi: String, bekle: String, sure: TimeInterval = 25) {
         let e = bul(yazi)
-        guard e.waitForExistence(timeout: 20) else { print("SONUÇ ✗ '\(yazi)' yok:", yazilar()); XCTFail("\(yazi) yok"); return }
+        guard e.waitForExistence(timeout: 20) else { print("SONUÇ ✗ '\(yazi)' yok:", yazilar().prefix(700)); XCTFail("\(yazi) yok"); return }
         var kaydir = 0
         while !e.isHittable && kaydir < 5 { a.webViews.firstMatch.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.8)).press(forDuration: 0.05, thenDragTo: a.webViews.firstMatch.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.62))); kaydir += 1 }
         e.tap()
-        let ok = bul(bekle).waitForExistence(timeout: sure)
-        print("SONUÇ \(ok ? "✓" : "✗") dokunuş '\(yazi)' → '\(bekle)'", ok ? "" : yazilar())
+        let ok = gorundu(bekle, sure)
+        print("SONUÇ \(ok ? "✓" : "✗") dokunuş '\(yazi)' → '\(bekle)'", ok ? "" : yazilar().prefix(700))
         XCTAssert(ok, "\(yazi) sonrası \(bekle) yok")
     }
     func izinVer() {
@@ -47,18 +66,22 @@ final class Deneme: XCTestCase {
 
         dokun("Hatlar", bekle: "Marmaray hattı"); resim("2-hatlar"); dokun("Yolculuk", bekle: "Hangi trendesin?")
         dokun("Ankara – Sivas", bekle: "Sahte trenle dene"); resim("3-sefer")
-        dokun("Sahte trenle dene", bekle: "Sıradaki durak"); sleep(3); resim("4-sahte")
-        let once = yazilar(); sleep(5); print("SONUÇ", once != yazilar() ? "✓ tren ilerliyor" : "✗ tren ilerlemiyor", yazilar())
+        dokun("Sahte trenle dene", bekle: "Durak listesini aç"); sleep(3); resim("4-sahte")
         dokun("Durak listesini aç", bekle: "60 kat"); resim("5-duraklar")
-        dokun("60 kat", bekle: "Sahte tren, 60 kat"); dokun("Durak listesini kapat", bekle: "Durak listesini aç")
+        dokun("60 kat", bekle: "Sahte tren, 60 kat")
+        // Alttaki kart kapalıyken tek düğme sayılıyor; ilerleme açık listedeki varış saatlerinden okunur
+        let once = yazilar(); sleep(8); let sonra = yazilar()
+        print("SONUÇ", once != sonra ? "✓ tren ilerliyor" : "✗ tren ilerlemiyor"); print("SONUÇ   önce:", once.prefix(600)); print("SONUÇ   sonra:", sonra.prefix(600)); XCTAssertNotEqual(once, sonra)
+        dokun("Durak listesini kapat", bekle: "Durak listesini aç")
         // Haritayı parmakla kaydır: izleme bırakılınca "Treni izle" çıkar
         let w = a.webViews.firstMatch
         w.coordinate(withNormalizedOffset: .init(dx: 0.7, dy: 0.35)).press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: .init(dx: 0.3, dy: 0.45)))
-        let izle = bul("Treni izle").waitForExistence(timeout: 10); print("SONUÇ", izle ? "✓" : "✗", "harita parmakla kaydı"); XCTAssert(izle); resim("6-kaydirma")
+        let izle = gorundu("Treni izle", 10); print("SONUÇ", izle ? "✓" : "✗", "harita parmakla kaydı"); XCTAssert(izle); resim("6-kaydirma")
         dokun("Durak listesini aç", bekle: "Yolculuğu bitir"); dokun("Yolculuğu bitir", bekle: "Hangi trendesin?")
 
         dokun("Ankara – Eskişehir", bekle: "GPS ile başla")
         bul("GPS ile başla").tap(); sleep(2); resim("7-izin"); izinVer()
-        let gps = bul("Kaydediliyor").waitForExistence(timeout: 45); print("SONUÇ", gps ? "✓" : "✗", "GPS ile takip:", yazilar()); XCTAssert(gps, "GPS"); resim("8-gps")
+        let gps = gorundu("Kaydediliyor", 45); print("SONUÇ", gps ? "✓" : "✗", "GPS ile takip:", yazilar().prefix(700)); XCTAssert(gps, "GPS"); sleep(5)
+        let tren = gorundu("Durak listesini aç", 20); print("SONUÇ", tren ? "✓" : "✗", "GPS treni hatta buldu"); XCTAssert(tren, "GPS treni"); resim("8-gps")
     }
 }

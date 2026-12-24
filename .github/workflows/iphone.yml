@@ -35,9 +35,9 @@ jobs:
         run: |
           cd tools/uygulama/iphone && xcodegen -q
           set -o pipefail
-          xcodebuild test -project Deneme.xcodeproj -scheme Deneme -destination "id=$U" -resultBundlePath /tmp/sonuc.xcresult 2>&1 | grep -E "SONUÇ|error:|Test Case|\*\* TEST|failed" 
+          xcodebuild test -project Deneme.xcodeproj -scheme Deneme -destination "id=$U" -resultBundlePath /tmp/sonuc.xcresult 2>&1 | grep -E "SONUÇ|RESIM|error:|Test Case|\*\* TEST|failed" 
       - if: always()
-        run: mkdir -p resim && xcrun xcresulttool export attachments --path /tmp/sonuc.xcresult --output-path resim; ls resim
+        run: mkdir -p resim && xcrun xcresulttool export attachments --path /tmp/sonuc.xcresult --output-path resim >/dev/null
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "iphone-ekranlar-${{ matrix.os }}", path: resim, if-no-files-found: ignore }
