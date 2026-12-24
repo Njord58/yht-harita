@@ -9,8 +9,12 @@ permissions:
   contents: read
 jobs:
   safari:
-    runs-on: macos-latest
-    timeout-minutes: 25
+    # macos-latest sırası dolu olabiliyor; iki ayrı havuz denenir, birinin geçmesi yeter
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-15, macos-15-intel] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - run: sudo safaridriver --enable
@@ -18,4 +22,4 @@ jobs:
       - run: /tmp/v/bin/python -u tools/uygulama/iphone.py https://njord58.github.io/yht-harita/uygulama/
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: iphone-ekranlar, path: '*.png', if-no-files-found: ignore }
+        with: { name: "iphone-ekranlar-${{ matrix.os }}", path: '*.png', if-no-files-found: ignore }
