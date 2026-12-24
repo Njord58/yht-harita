@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hat çizim aracı</title>
+<style>
+:root{--zemin:#10161c;--panel:#18212a;--cizgi:#2c3945;--yazi:#e8eef3;--soluk:#9fb0be;--acik:#ffd23f;--tunel:#5cc8ff;--sec:#ff5d73}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--zemin);color:var(--yazi);font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column}
+header,footer{background:var(--panel);display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px max(10px,env(safe-area-inset-left))}
+header{border-bottom:1px solid var(--cizgi)}
+h1{font-size:15px;margin:0 8px 0 0;font-weight:600}
+#ozet{color:var(--soluk);margin-right:auto;font-variant-numeric:tabular-nums}
+button{font:inherit;color:var(--yazi);background:#22303c;border:1px solid var(--cizgi);border-radius:6px;padding:7px 11px;min-height:36px;cursor:pointer}
+button:hover{background:#2b3c4a}
+button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true]{background:var(--acik);color:#1b1500;border-color:var(--acik)}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--tunel);outline-offset:1px}
+#harita{flex:1;min-height:0;position:relative}
+#ana{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#serit{display:block;width:100%;height:132px;touch-action:none;cursor:crosshair;border-top:1px solid var(--cizgi);background:#000}
+#bilgi{color:var(--soluk);flex:1 1 220px;min-width:0;font-variant-numeric:tabular-nums}
+#yardim{position:absolute;right:10px;top:10px;max-width:320px;background:var(--panel);border:1px solid var(--cizgi);border-radius:8px;padding:12px 14px}
+#yardim p{margin:0 0 8px}
+#yardim[hidden]{display:none}
+.renk{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="ad"></h1><span id="ozet"></span>
+  <button id="ekle" aria-pressed="false">Nokta ekle</button>
+  <button id="geri">Geri al</button>
+  <button id="ileri">Yinele</button>
+  <button id="yukle">Dosya aç</button>
+  <button id="indir">Kaydet (JSON)</button>
+  <button id="yrd">Yardım</button>
+  <input type="file" id="dosya" accept=".json,application/json" hidden>
+</header>
+<div id="harita">
+  <canvas id="ana" tabindex="0" aria-label="Uydu görüntüsü ve çizilen hat"></canvas>
+  <div id="yardim" hidden>
+    <p><b>Nokta ekle</b> açıkken haritaya dokun: hattın üzerindeyse araya, ucun ilerisindeyse sona eklenir.</p>
+    <p>Noktayı sürükleyerek taşı. Boş yeri sürükleyerek gez, tekerlek ya da iki parmakla yakınlaş.</p>
+    <p><b>Alttaki şerit</b> hattı düzleştirir. Ray ortadaki çizgide değilse şeritte rayın üstüne dokun; seçili nokta o hizaya kayar.</p>
+    <p><span class="renk" style="background:var(--acik)"></span>açık hat &nbsp; <span class="renk" style="background:var(--tunel)"></span>tünel (konum tahmini)</p>
+    <p>Klavye: ← → nokta seç, ↑ ↓ yana 2 m kaydır, T tünel, Delete sil, Ctrl+Z geri al.</p>
+    <p style="margin:0;color:var(--soluk)">Değiştirilmiş Copernicus Sentinel verisi içerir (2026).</p>
+  </div>
+</div>
+<canvas id="serit" aria-label="Seçili noktanın çevresinde düzleştirilmiş görüntü"></canvas>
+<footer>
+  <button id="onceki" aria-label="Önceki nokta">←</button>
+  <button id="sonraki" aria-label="Sonraki nokta">→</button>
+  <button id="tunel" aria-pressed="false">Buradan sonrası tünel</button>
+  <button id="sil">Noktayı sil</button>
+  <span id="bilgi"></span>
+</footer>
+<script>
+"use strict";
+const V=/*VERI*/null;
+const $=i=>document.getElementById(i), ana=$("ana"), serit=$("serit"), g=ana.getContext("2d"), sg=serit.getContext("2d");
+const ANAHTAR="cizim:"+V.baslangic.ad;
+let ust={...V.baslangic}, N=V.baslangic.noktalar.map(p=>[...p]), sec=0, geri=[], ileri=[], eklemede=false;
+let gor={x:0,y:0,z:1}, dpr=1;           // görünüm: ortadaki UTM noktası, z = piksel/metre
+const karo=new Map(), KM=V.K*10;        // bir karonun metre boyu
+
+try{const k=JSON.parse(localStorage.getItem(ANAHTAR)); if(k&&k.taban===JSON.stringify(V.baslangic.noktalar)&&gecerli(k.noktalar)) N=k.noktalar;}catch(e){}
+
+/* --- eğri: kiriş uzunluklu doğal kübik (ortak.py ile aynı) --- */
+let E=null;
+function dogal(s,y){
+  const n=s.length, M=new Float64Array(n); if(n<3) return M;
+  const c=new Float64Array(n), d=new Float64Array(n);
+  for(let i=1;i<n-1;i++){
+    const h0=s[i]-s[i-1], h1=s[i+1]-s[i], b=2*(h0+h1)-h0*c[i-1];
+    c[i]=h1/b; d[i]=(6*((y[i+1]-y[i])/h1-(y[i]-y[i-1])/h0)-h0*d[i-1])/b;
+  }
+  for(let i=n-2;i>0;i--) M[i]=d[i]-c[i]*M[i+1];
+  return M;
+}
+function kur(){
+  const s=[0]; for(let i=1;i<N.length;i++) s.push(s[i-1]+Math.max(.01,Math.hypot(N[i][0]-N[i-1][0],N[i][1]-N[i-1][1])));
+  const X=N.map(p=>p[0]), Y=N.map(p=>p[1]); E={s,X,Y,MX:dogal(s,X),MY:dogal(s,Y)};
+  E.cizgi=[]; E.km=[0]; let yol=0,on=null;
+  for(let i=0;i<N.length-1;i++){
+    const n=Math.max(2,Math.ceil((s[i+1]-s[i])/30)), p=[];
+    for(let k=0;k<=n;k++){const q=at(s[i]+(s[i+1]-s[i])*k/n,i); if(on) yol+=Math.hypot(q[0]-on[0],q[1]-on[1]); on=q; p.push(q);}
+    E.cizgi.push(p); E.km.push(yol/1000);
+  }
+}
+function at(u,i){
+  const s=E.s; if(s.length<2) return [N[0][0],N[0][1],1,0];
+  if(i===undefined){let a=0,b=s.length-1; while(b-a>1){const m=(a+b)>>1; s[m]<=u?a=m:b=m;} i=a;}
+  const h=s[i+1]-s[i], b=(u-s[i])/h, a=1-b, f=(Y,M)=>a*Y[i]+b*Y[i+1]+((a*a*a-a)*M[i]+(b*b*b-b)*M[i+1])*h*h/6,
+        t=(Y,M)=>(Y[i+1]-Y[i])/h+(-(3*a*a-1)*M[i]+(3*b*b-1)*M[i+1])*h/6;
+  const dx=t(E.X,E.MX), dy=t(E.Y,E.MY), L=Math.hypot(dx,dy)||1;
+  return [f(E.X,E.MX),f(E.Y,E.MY),dx/L,dy/L];
+}
+
+/* --- görüntü karoları --- */
+function karoAl(i,j){
+  const k=i+","+j; if(!(k in V.karo)) return null;
+  let t=karo.get(k);
+  if(!t){t={im:new Image(),hazir:false,px:null}; karo.set(k,t); t.im.onload=()=>{t.hazir=true;iste();}; t.im.src="data:image/jpeg;base64,"+V.karo[k];}
+  return t.hazir?t:null;
+}
+function pikseller(t){
+  if(!t.px){const c=document.createElement("canvas"); c.width=c.height=V.K; const x=c.getContext("2d",{willReadFrequently:true}); x.drawImage(t.im,0,0); t.px=x.getImageData(0,0,V.K,V.K).data;}
+  return t.px;
+}
+function renk(px,py,o){            // mozaik pikselinde çift doğrusal okuma
+  px-=.5;py-=.5; const x0=Math.floor(px),y0=Math.floor(py),a=px-x0,b=py-y0; o[0]=o[1]=o[2]=0;
+  for(let q=0;q<4;q++){
+    const x=x0+(q&1),y=y0+(q>>1),w=((q&1)?a:1-a)*((q>>1)?b:1-b), i=Math.floor(x/V.K), j=Math.floor(y/V.K), t=karoAl(i,j);
+    if(!t) continue; const d=pikseller(t), k=((y-j*V.K)*V.K+(x-i*V.K))*4;
+    o[0]+=d[k]*w;o[1]+=d[k+1]*w;o[2]+=d[k+2]*w;
+  }
+}
+
+/* --- çizim --- */
+let istek=0; function iste(){ if(!istek) istek=requestAnimationFrame(()=>{istek=0;ciz();seritCiz();}); }
+const ekran=(x,y)=>[(x-gor.x)*gor.z+ana.clientWidth/2,(gor.y-y)*gor.z+ana.clientHeight/2];
+const yer=(a,b)=>[(a-ana.clientWidth/2)/gor.z+gor.x,gor.y-(b-ana.clientHeight/2)/gor.z];
+function ciz(){
+  const W=ana.clientWidth,H=ana.clientHeight; g.setTransform(dpr,0,0,dpr,0,0); g.fillStyle="#10161c"; g.fillRect(0,0,W,H);
+  const [x0,y0]=yer(0,0),[x1,y1]=yer(W,H); g.imageSmoothingEnabled=true;
+  for(let i=Math.floor((x0-V.x0)/KM);i<=(x1-V.x0)/KM;i++) for(let j=Math.floor((V.y1-y0)/KM);j<=(V.y1-y1)/KM;j++){
+    const t=karoAl(i,j); if(!t) continue; const [a,b]=ekran(V.x0+i*KM,V.y1-j*KM); g.drawImage(t.im,a,b,KM*gor.z+.6,KM*gor.z+.6);
+  }
+  g.lineJoin=g.lineCap="round";
+  for(const kat of [0,1]) E.cizgi.forEach((p,i)=>{
+    const tn=N[i][2]; g.beginPath(); p.forEach((q,k)=>{const [a,b]=ekran(q[0],q[1]); k?g.lineTo(a,b):g.moveTo(a,b);});
+    g.setLineDash(kat&&tn?[7,6]:[]); g.lineWidth=kat?1.6:3.6; g.strokeStyle=kat?(tn?"#5cc8ff":"#ffd23f"):"rgba(0,0,0,.55)"; g.stroke();
+  });
+  g.setLineDash([]);
+  if(gor.z>.012) N.forEach((p,i)=>{
+    const [a,b]=ekran(p[0],p[1]); if(a<-20||b<-20||a>W+20||b>H+20) return;
+    g.beginPath(); g.arc(a,b,i===sec?7:4,0,7); g.lineWidth=i===sec?2.5:1.5; g.strokeStyle=i===sec?"#ff5d73":"#fff"; g.fillStyle="rgba(0,0,0,.35)"; g.fill(); g.stroke();
+  });
+  const m=[50,100,200,500,1000,2000,5000,10000].find(v=>v*gor.z>70)||10000; g.fillStyle="#fff"; g.strokeStyle="#fff"; g.lineWidth=2;
+  g.beginPath(); g.moveTo(14,H-20); g.lineTo(14,H-14); g.lineTo(14+m*gor.z,H-14); g.lineTo(14+m*gor.z,H-20); g.stroke(); g.font="12px system-ui"; g.fillText(m<1000?m+" m":m/1000+" km",18,H-20);
+}
+const sz=()=>.62;                    // şeritte metre başına ekran pikseli
+function seritCiz(){
+  const W=serit.clientWidth,H=serit.clientHeight,w=Math.max(1,Math.round(W/2)),h=Math.round(H/2); if(!E||N.length<2) return;
+  const im=sg.createImageData(w,h),o=[0,0,0],u0=E.s[sec],son=E.s[E.s.length-1];
+  for(let i=0;i<w;i++){
+    const u=u0+(i*2-W/2)/sz(); if(u<-300||u>son+300) continue;
+    const v=Math.min(son,Math.max(0,u)),c=at(v),fx=c[0]+c[2]*(u-v),fy=c[1]+c[3]*(u-v);
+    for(let k=0;k<h;k++){const n=(k*2-H/2)/sz(); renk((fx+c[3]*n-V.x0)/10,(V.y1-(fy-c[2]*n))/10,o); const q=(k*w+i)*4; im.data[q]=o[0];im.data[q+1]=o[1];im.data[q+2]=o[2];im.data[q+3]=255;}
+  }
+  const c=seritCiz.c||(seritCiz.c=document.createElement("canvas")); c.width=w;c.height=h;c.getContext("2d").putImageData(im,0,0);
+  sg.setTransform(dpr,0,0,dpr,0,0); sg.imageSmoothingEnabled=true; sg.drawImage(c,0,0,W,H);
+  N.forEach((p,i)=>{const x=(E.s[i]-u0)*sz()+W/2; if(x<0||x>W) return; sg.strokeStyle=i===sec?"#ff5d73":"#fff"; sg.lineWidth=2; sg.beginPath(); sg.moveTo(x,0); sg.lineTo(x,12); sg.moveTo(x,H-12); sg.lineTo(x,H); sg.stroke(); sg.beginPath(); sg.arc(x,H/2,3.5,0,7); sg.stroke();});
+  sg.fillStyle="rgba(255,255,255,.5)"; for(const n of [-60,-30,30,60]) for(let x=0;x<W;x+=16) sg.fillRect(x,H/2+n*sz(),3,1);
+}
+function yenile(){
+  sec=Math.max(0,Math.min(N.length-1,sec)); kur(); let t=0; N.forEach((p,i)=>{if(p[2]&&i<N.length-1)t+=E.km[i+1]-E.km[i];});
+  $("ad").textContent=ust.ad; $("ozet").textContent=`${sayi(E.km[E.km.length-1],1)} km · ${sayi(t,1)} km tünel · ${N.length} nokta`;
+  $("bilgi").textContent=`Nokta ${sec+1}/${N.length} · km ${sayi(E.km[sec],2)} · şeritteki noktalı çizgiler ±30 m ve ±60 m`;
+  $("tunel").setAttribute("aria-pressed",!!N[sec][2]); $("tunel").disabled=sec===N.length-1; $("sil").disabled=N.length<3;
+  $("geri").disabled=!geri.length; $("ileri").disabled=!ileri.length; iste();
+}
+function degis(f){ geri.push(JSON.stringify(N)); if(geri.length>200) geri.shift(); ileri=[]; f(); sakla(); yenile(); }
+function sakla(){ try{localStorage.setItem(ANAHTAR,JSON.stringify({taban:JSON.stringify(V.baslangic.noktalar),noktalar:N}));}catch(e){} }
+function sar(a,b){ if(!a.length) return; b.push(JSON.stringify(N)); N=JSON.parse(a.pop()); sakla(); yenile(); }
+function git(i){ sec=Math.max(0,Math.min(N.length-1,i)); const p=N[sec],[a,b]=ekran(p[0],p[1]); if(a<60||b<60||a>ana.clientWidth-60||b>ana.clientHeight-60){gor.x=p[0];gor.y=p[1];} yenile(); }
+function kaydir(m){ const c=at(E.s[sec]); degis(()=>{N[sec][0]=yuv(N[sec][0]+c[3]*m);N[sec][1]=yuv(N[sec][1]-c[2]*m);}); }   // + = gidiş yönünün sağı
+const sayi=(v,n)=>v.toFixed(n).replace(".",",");
+const yuv=v=>Math.round(v*10)/10;
+function gecerli(n){ return Array.isArray(n)&&n.length>1&&n.every(p=>Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1])&&typeof p[0]==="number"&&typeof p[1]==="number"); }
+function ekleNokta(x,y){
+  let en=1/0,yr=0; E.cizgi.forEach((p,i)=>p.forEach(q=>{const d=Math.hypot(q[0]-x,q[1]-y); if(d<en){en=d;yr=i;}}));
+  const n=N.length,p=[yuv(x),yuv(y),false],b=at(0),s=at(E.s[n-1]);
+  const ileride=(x-s[0])*s[2]+(y-s[1])*s[3], geride=-((x-b[0])*b[2]+(y-b[1])*b[3]);
+  degis(()=>{ if(yr===n-2&&ileride>0){N.push(p);sec=n;} else if(yr===0&&geride>0){N.unshift(p);sec=0;} else {p[2]=N[yr][2];N.splice(yr+1,0,p);sec=yr+1;} });
+}
+
+/* --- fare, dokunma, klavye --- */
+const par=new Map(); let tut=null;
+const konum=e=>{const r=ana.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top];};
+function yakinNokta(a,b,esik){let en=esik,k=-1; N.forEach((p,i)=>{const [x,y]=ekran(p[0],p[1]),d=Math.hypot(x-a,y-b); if(d<en){en=d;k=i;}}); return k;}
+ana.addEventListener("pointerdown",e=>{
+  ana.setPointerCapture(e.pointerId); const [a,b]=konum(e); par.set(e.pointerId,[a,b]);
+  if(par.size===2){ if(tut&&tut.eski) N=JSON.parse(tut.eski); tut={iki:true}; yenile(); return; }
+  const k=eklemede?-1:yakinNokta(a,b,e.pointerType==="touch"?22:12);
+  tut={a,b,k,oynadi:false}; if(k>=0){sec=k;yenile();}
+});
+ana.addEventListener("pointermove",e=>{
+  if(!par.has(e.pointerId)) return; const [a,b]=konum(e),o=par.get(e.pointerId);
+  if(par.size===2){
+    const d=[...par].find(p=>p[0]!==e.pointerId)[1], r=Math.hypot(a-d[0],b-d[1])/Math.max(1,Math.hypot(o[0]-d[0],o[1]-d[1]));
+    par.set(e.pointerId,[a,b]); const m=[(o[0]+d[0])/2,(o[1]+d[1])/2],n=[(a+d[0])/2,(b+d[1])/2],y=yer(...m); yakinlas(r); const z=yer(...n); gor.x+=y[0]-z[0]; gor.y+=y[1]-z[1]; iste(); return;
+  }
+  par.set(e.pointerId,[a,b]); if(!tut||tut.iki) return;
+  if(!tut.oynadi&&Math.hypot(a-tut.a,b-tut.b)<4) return;
+  if(!tut.oynadi){tut.oynadi=true; if(tut.k>=0) tut.eski=JSON.stringify(N);}
+  if(tut.k>=0){const p=yer(a,b);N[tut.k][0]=yuv(p[0]);N[tut.k][1]=yuv(p[1]);yenile();}
+  else {gor.x-=(a-o[0])/gor.z;gor.y+=(b-o[1])/gor.z;iste();}
+});
+function birak(e){
+  if(!par.delete(e.pointerId)||!tut) return;
+  if(!tut.iki){
+    if(tut.eski){geri.push(tut.eski);ileri=[];sakla();yenile();}
+    else if(eklemede&&!tut.oynadi&&e.type==="pointerup") ekleNokta(...yer(tut.a,tut.b));
+  }
+  if(!par.size) tut=null;
+}
+ana.addEventListener("pointerup",birak); ana.addEventListener("pointercancel",birak);
+function yakinlas(k){gor.z=Math.min(4,Math.max(.004,gor.z*k));}
+ana.addEventListener("wheel",e=>{e.preventDefault(); const k=konum(e),o=yer(...k); yakinlas(Math.exp(-e.deltaY*.0015)); const s=yer(...k); gor.x+=o[0]-s[0]; gor.y+=o[1]-s[1]; iste();},{passive:false});
+serit.addEventListener("click",e=>{
+  const r=serit.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/sz(),n=(e.clientY-r.top-r.height/2)/sz();
+  const u=E.s[sec]+x; let k=sec; E.s.forEach((s,i)=>{if(Math.abs(s-u)<Math.abs(E.s[k]-u))k=i;});
+  if(k!==sec&&Math.abs(E.s[k]-u)*sz()<22){git(k);return;}      // başka noktanın yanına dokunuldu: onu seç
+  if(Math.abs(n)>=1) kaydir(n);
+});
+addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault(); e.shiftKey?sar(ileri,geri):sar(geri,ileri); return;}
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  const f={ArrowLeft:()=>git(sec-1),ArrowRight:()=>git(sec+1),ArrowUp:()=>kaydir(-2),ArrowDown:()=>kaydir(2),Delete:()=>$("sil").click(),t:()=>$("tunel").click(),T:()=>$("tunel").click()}[e.key];
+  if(f){e.preventDefault();f();}
+});
+$("onceki").onclick=()=>git(sec-1); $("sonraki").onclick=()=>git(sec+1);
+$("geri").onclick=()=>sar(geri,ileri); $("ileri").onclick=()=>sar(ileri,geri);
+$("tunel").onclick=()=>{if(sec<N.length-1)degis(()=>{N[sec][2]=!N[sec][2];});};
+$("sil").onclick=()=>{if(N.length>2)degis(()=>{N.splice(sec,1);});};
+$("ekle").onclick=()=>{eklemede=!eklemede;$("ekle").setAttribute("aria-pressed",eklemede);ana.style.cursor=eklemede?"crosshair":"grab";};
+$("yrd").onclick=()=>{$("yardim").hidden=!$("yardim").hidden;};
+$("indir").onclick=()=>{
+  const d={...ust,son_dogrulama:new Date().toISOString().slice(0,10),noktalar:N}, a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:"application/json"})); a.download=ust.ad.toLocaleLowerCase("tr").replace(/[^a-z0-9çğıöşü]+/g,"-")+".noktalar.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+$("yukle").onclick=()=>$("dosya").click();
+$("dosya").onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  try{const d=JSON.parse(await f.text()); if(!gecerli(d.noktalar)) throw 0; if(d.crs!==V.baslangic.crs){$("bilgi").textContent="Bu dosya başka bir koordinat dilimine ait: "+d.crs;return;}
+    const{noktalar,...k}=d; degis(()=>{ust=k;N=noktalar.map(p=>[p[0],p[1],!!p[2]]);sec=0;}); sigdir();
+  }catch(_){$("bilgi").textContent="Dosya okunamadı: içinde geçerli bir nokta listesi yok.";}
+};
+function sigdir(){const x=N.map(p=>p[0]),y=N.map(p=>p[1]),a=Math.min(...x),b=Math.max(...x),c=Math.min(...y),d=Math.max(...y); gor={x:(a+b)/2,y:(c+d)/2,z:.92*Math.min(ana.clientWidth/(b-a),ana.clientHeight/(d-c))};iste();}
+function boyut(){dpr=devicePixelRatio||1; for(const c of [ana,serit]){c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr;} iste();}
+addEventListener("resize",boyut); yenile(); boyut(); sigdir();
+</script>
+</body>
+</html>

@@ -93,6 +93,25 @@ Bu bir benzetimdir; gerçek tıklama, rayın görülemediği yerlerde daha köt�
 4. GPS yolculuk kaydı geldikçe çizgi onunla düzeltilir.
 5. Betik referansla sapmayı raporlar. Kabul: açık hatta %95 ≤ 30 m.
 
+### Pilot sonucu: Bilecik–Arifiye (24 Aralık 2026)
+
+Çizgi, Sentinel-2 görüntüsüne bakılarak 158 noktayla çizildi ve referansla ancak bittikten sonra karşılaştırıldı.
+
+| | Uzunluk | Medyan sapma | %95 | ≤ 30 m |
+|---|---|---|---|---|
+| Açık hat, çizimden referansa | 55,5 km | 5 m | 15 m | %100 |
+| Açık hat, referanstan çizime | 55,8 km | 5 m | 16 m | %99,1 |
+| Tünel, çizimden referansa | 29,9 km | 20 m | 242 m | %59 |
+
+**Açık hatta kabul ölçütü geçildi.** Kalanlar:
+
+- **Dört kısa açık aralık ilk çizimde kaçtı.** Biri (Osmaneli tünelinin kuzey ucu, yaklaşık 300 m) görüntüde seçiliyordu ve oradan 3 noktayla eklendi; bakılacak yeri referans gösterdi. Diğer üçünde (her biri 100 m'den kısa) 10 m'lik görüntüde ray seçilmiyor, çizgide tünel olarak duruyorlar.
+- **Üç uzun tünelde çizgi raydan uzak:** Osmaneli kuzeyi (4,8 km) medyan 135 m, Geyve çıkışı (4,7 km) 138 m, Doğançay kuzeyi (4,2 km) 47 m. Tünelin içi uydudan görülemez. Hat boyunca mesafe (ETA'nın kullandığı) az etkilenir: toplam uzunluk farkı 85,3'e karşı 85,7 km. Düzeltme yolu gerçek yolculuk kaydıdır; tünelde GPS olmadığından o da yalnızca ağızları kesinleştirir.
+- Referans da hatasız sayılmaz; ölçülen, iki çizginin birbirine uzaklığıdır.
+- Çizimi yapan, referansın kaba bir resmini daha önce görmüştü; koordinatlar görüntüden okundu ama ölçüm tam kör değildir.
+
+Yöntemi asıl kurtaran, hattı düzleştirip gösteren **şerit görünümü** oldu: ilk noktalar yer yer 30 m kaymıştı, bir tur düzeltmeyle bu sapmalar giderildi. Araç ve kullanım: `tools/cizim/README.md`.
+
 ### Hat kademeleri
 
 - **A:** YHT/HT işletme hatları. Tam hassasiyet, takip ve ETA çalışır.
@@ -188,7 +207,7 @@ Hedefler başlangıç değeridir; ilk ölçümden sonra gerekçesiyle güncellen
 | Aşama | İş | Bitti sayılması için |
 |---|---|---|
 | 1. hafta başı | Expo iskeleti, `core/`, simülasyon, Skia denemesi | Testler geçiyor, sahte tren telefonda hareket ediyor |
-| 1. hafta sonu | Tıklama aracı, Bilecik–Arifiye pilotu (en tünelli kesim) | Açık hatta %95 ≤ 30 m |
+| 1. hafta sonu | Tıklama aracı, Bilecik–Arifiye pilotu (en tünelli kesim) — **tamamlandı** | Açık hatta %95 ≤ 30 m (sonuç: %99,1) |
 | 2. hafta | Kalan A hatları, altlık harita, hız profili ve ETA, Helsinki raporu | Bölüm 7 tablosu dolu |
 | 3. hafta başı | B ve C hatları, ekranlar, yolculuk kaydı | Uçak modunda baştan sona demo |
 | 3. hafta sonu | Gerçek yolculuk ayarı, rapor, sunum | Prova yapıldı |
