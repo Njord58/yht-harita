@@ -60,7 +60,7 @@ function Main() {
     setConfig(c => c && { ...c, back: !c.back, stops: [...c.stops].reverse() });
     setNote('Tren ters yöne gidiyor, sefer yönü çevrildi.'); setTimeout(() => setNote(null), 6000);
   }, []);
-  const { trip, layer, train, done, snap, error, ahead } = useTrip(config, speed, reverse);
+  const { trip, layer, train, done, snap, error, ahead, recording } = useTrip(config, speed, reverse);
   const onPan = useCallback(() => setFollow(false), []);
 
   const start = (c: TripConfig) => { setConfig(c); setSpeed(10); setOpen(false); setPicked(null); setFollow(true); setTimeout(() => map.current?.scaleTo(1 / 260), 60); };
@@ -78,6 +78,7 @@ function Main() {
         <View pointerEvents="box-none" style={[s.top, { top: inset.top + 12 }]}>
           {mode && <View style={s.chip}><View style={[s.led, { backgroundColor: snap!.mode === 'gps' ? C.yht : C.sefer }]} /><T w="orta" size={14}>{mode}</T></View>}
           {config?.source === 'sahte' && <View style={s.chip}><T w="orta" size={14} color={C.soluk}>Sahte tren, {speed} kat hızlı</T></View>}
+          {recording !== 'yok' && <View style={s.chip}><T w="orta" size={14} color={recording === 'hata' ? C.uyari : C.soluk}>{recording === 'hata' ? 'Kayıt tutulamıyor' : 'Kaydediliyor'}</T></View>}
           {picked && <View style={s.chip}><T w="orta" size={14}>{STATION[picked].ad}{eta ? (eta.here ? ', tren burada' : `, varış ${clock(eta.t)}`) : ''}</T></View>}
           {note && <View style={s.chip}><T w="orta" size={14} color={C.uyari}>{note}</T></View>}
         </View>

@@ -6,6 +6,7 @@ import { SERVICES } from '../data/seferler';
 import { TRAINS } from '../data/trenler';
 import { C } from '../theme';
 import { Button, Choice, T } from '../ui';
+import { Records } from './Records';
 import { serviceOf, type TripConfig } from '../useTrip';
 
 export function Setup({ onStart, onPreview }: { onStart(c: TripConfig): void; onPreview(id: string): void }) {
@@ -22,6 +23,7 @@ export function Setup({ onStart, onPreview }: { onStart(c: TripConfig): void; on
           </Pressable>
         ))}
       </View>
+      <Records />
     </ScrollView>
   );
 

@@ -13,7 +13,7 @@ export const About = () => (
     <P h="Varış saati nasıl bulunuyor?">Hattın her 25 metresi için trenin çıkabileceği hız hesaplanır: hat sınırı, kurplar, geçici kısıtlar, trenin hızlanması ve fren mesafesi. Buna duraklardaki bekleme eklenir. Yolculuk sırasında trenin gerçek temposuna göre düzeltilir.</P>
     <P h="GPS kesilince">Tünelde konum alınamaz. O sırada tren hız hesabına göre ilerletilir ve ekranda “Tahmini” yazar. Haritadaki açık renkli şerit, trenin bulunabileceği yeri gösterir.</P>
     <P h="Neler kesin değil?">Hat hız sınırları ve durak bekleme süreleri resmî tablodan alınmadı. Yayımlanmış sefer saatlerine göre ayarlandı. Bu uygulama TCDD’ye ait değildir; biletindeki saat esastır.</P>
-    <P h="Konumun">Konum yalnız telefonda kullanılır, hiçbir yere gönderilmez. Harita internetsiz çalışır.</P>
+    <P h="Konumun">Konum yalnız telefonda kullanılır, hiçbir yere gönderilmez. GPS ile yapılan yolculuk telefonda kaydedilir; kayıt yalnız sen paylaşırsan dışarı çıkar. Harita internetsiz çalışır.</P>
     <P h="Harita">Hatlar uydu görüntüsünden elle çizildi. Contains modified Copernicus Sentinel data 2026.</P>
   </ScrollView>
 );

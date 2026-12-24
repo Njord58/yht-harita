@@ -1,14 +1,17 @@
 // Yolculuğu yürütür: kaynak → takip → tahmin. Ekrana saniyede 2 kez özet, haritaya her karede konum verir.
 import type { SkPath } from '@shopify/react-native-skia';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { estimate, type Eta } from './core/eta';
 import { inTunnel, pointAt } from './core/geo';
 import { buildProfile } from './core/speedProfile';
+import { toRow, type EtaRow, type FixRow } from './core/recording';
 import { createTracker, type Mode } from './core/tracker';
 import { LINES } from './data';
 import { openService, reverseService, SERVICES, type OpenService } from './data/seferler';
 import { TRAINS } from './data/trenler';
+import { append, createRecording, RECORDING, type Meta } from './kayit';
 import type { TrainShape, TripLayer } from './map/MapView';
 import { slicePath, tunnelPath } from './map/scene';
 import { toWorld } from './map/world';
@@ -26,7 +29,7 @@ export const serviceOf = (id: string, back: boolean) => { const s = SERVICES.fin
 
 export function useTrip(config: TripConfig | null, speed: number, onReverse: () => void) {
   const train = useSharedValue<TrainShape | null>(null), done = useSharedValue<SkPath | null>(null);
-  const [snap, setSnap] = useState<Snapshot | null>(null), [error, setError] = useState<string | null>(null);
+  const [snap, setSnap] = useState<Snapshot | null>(null), [error, setError] = useState<string | null>(null), [recording, setRecording] = useState<'yok' | 'acik' | 'hata'>('yok');
   const rate = useRef(speed); rate.current = speed;
   const flip = useRef(onReverse); flip.current = onReverse;
 
@@ -39,14 +42,33 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
   const layer = useMemo<TripLayer | null>(() => trip && { all: slicePath(trip.route, 0, trip.route.len), tunnels: tunnelPath(trip.route), stops: trip.stops.map(s => s.id) }, [trip]);
 
   useEffect(() => {
-    setSnap(null); setError(null); train.value = null; done.value = null;
+    setSnap(null); setError(null); setRecording('yok'); train.value = null; done.value = null;
     if (!trip || !config) return;
     const { route, stops, profile, model } = trip, tracker = createTracker(route, stops, profile);
     const source = config.source === 'gps' ? createGpsSource() : createSimulatedSource(createTrain(route, stops, profile, config.seed, stops[0].s), () => rate.current);
     let raf = 0, shown: number | null = null, lastSnap = 0, lastDone = -1e9, alive = true;
-    source.start(f => tracker.fix(f), m => { if (alive) setError(m); });
+
+    // Gerçek yolculuk kendiliğinden kaydedilir: ham ölçümler ve dakikada bir ekrandaki tahmin
+    const rec = config.source === 'gps' && RECORDING, start = Date.now() / 1000;
+    const meta: Meta = { surum: 1, id: `${Math.round(start)}-${config.service}`, service: config.service, back: config.back, train: config.train, stops: config.stops, start, end: start, count: 0 };
+    let fixes: FixRow[] = [], shownEtas: EtaRow[] = [], lastEta = 0, lastWrite = start, created = false;
+    const flush = () => {
+      if (!rec || !fixes.length) return;
+      const f = fixes, e = shownEtas;
+      fixes = []; shownEtas = []; lastWrite = Date.now() / 1000; meta.end = f[f.length - 1][0]; meta.count += f.length;
+      const m = { ...meta }, first = !created;
+      created = true;
+      (first ? createRecording(m) : Promise.resolve()).then(() => append(m, f, e)).then(() => { if (alive) setRecording('acik'); }, () => { if (alive) setRecording('hata'); });
+    };
+    const hidden = AppState.addEventListener('change', st => { if (st !== 'active') flush(); });
+
+    source.start(f => {
+      // Hat üstünde hiç görülmediyse kaydedilmez: evde açılan ekran kayıt üretmesin
+      if (tracker.fix(f) || tracker.state.s !== null) { setError(null); if (rec) fixes.push(toRow(f)); }
+    }, m => { if (alive) setError(m); });
 
     const frame = () => {
+      if (rec && Date.now() / 1000 - lastWrite > 10) flush();
       raf = requestAnimationFrame(frame);
       source.poll();
       const now = source.now(), st = tracker.tick(now), real = Date.now();
@@ -64,16 +86,20 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
       }
       if (real - lastSnap > 500) {
         lastSnap = real;
-        const s = st.s ?? 0;
+        const s = st.s ?? 0, etas = estimate(st, stops, profile);
+        if (rec && st.s !== null && now - lastEta >= 60) {
+          lastEta = now;
+          shownEtas.push([Math.round(now), Math.round(s), st.mode, Math.round(st.k * 1000) / 1000, etas.filter(e => !e.here).map(e => [stops[e.stop].id, Math.round(e.t), Math.round(e.err)])]);
+        }
         setSnap({
           now, mode: st.mode, s, v: st.v, next: st.next, tunnel: st.s !== null && inTunnel(route, s), silent: now - st.fixT,
-          atStop: st.s !== null && st.v < 1 && Math.abs(stops[st.next].s - s) < 150, etas: estimate(st, stops, profile),
+          atStop: st.s !== null && st.v < 1 && Math.abs(stops[st.next].s - s) < 150, etas,
         });
         if (st.reverse) flip.current();
       }
     };
     raf = requestAnimationFrame(frame);
-    return () => { alive = false; cancelAnimationFrame(raf); source.stop(); };
+    return () => { flush(); hidden.remove(); alive = false; cancelAnimationFrame(raf); source.stop(); };
   }, [trip, config, train, done]);
 
   /** Önümüzdeki yavaşlama nedeni. */
@@ -91,5 +117,5 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
     return cur ? { text: `Bu kesimde sınır ${cur[2]} km/sa` } : null;
   }, [trip]);
 
-  return { trip, layer, train, done, snap, error, ahead };
+  return { trip, layer, train, done, snap, error, ahead, recording };
 }
