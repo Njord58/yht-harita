@@ -30,6 +30,7 @@ jobs:
             const {open}=await import('$PWD/mobil/src/core/testkit.ts'),{pointAt}=await import('$PWD/mobil/src/core/geo.ts');const o=open('ank-esk');
             console.log(Array.from({length:120},(_,i)=>{const [x,y]=pointAt(o.route,30000+i*1000);return y.toFixed(6)+','+x.toFixed(6)}).join(' '))" 2>/dev/null > yol.txt
           xcrun simctl location "$U" start --speed=60 --interval=1 $(cat yol.txt)
+          xcrun simctl openurl "$U" https://njord58.github.io/yht-harita/uygulama/
       - name: Dene
         run: |
           cd tools/uygulama/iphone && xcodegen -q

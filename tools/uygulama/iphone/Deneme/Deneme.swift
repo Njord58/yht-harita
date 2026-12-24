@@ -10,6 +10,13 @@ final class Deneme: XCTestCase {
     }
     func yazilar() -> String { a.webViews.staticTexts.allElementsBoundByIndex.prefix(45).map(\.label).joined(separator: " | ") }
     func resim(_ ad: String) { let t = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); t.name = ad; t.lifetime = .keepAlways; add(t) }
+    /// Ekrandaki öğeler, günlükten okunabilsin diye satır satır.
+    func agac() {
+        for (ad, u) in [("safari", a), ("ana ekran", ana)] {
+            print("SONUÇ ağaç:", ad)
+            for l in u.debugDescription.split(separator: "\n").filter({ $0.contains("label:") || $0.contains("value:") || $0.contains("WebView") }).prefix(70) { print("SONUÇ   ", l.trimmingCharacters(in: .whitespaces).prefix(190)) }
+        }
+    }
     /// Dokunur ve beklenen yazının çıkmasını bekler.
     func dokun(_ yazi: String, bekle: String, sure: TimeInterval = 25) {
         let e = bul(yazi)
@@ -32,9 +39,10 @@ final class Deneme: XCTestCase {
 
     func testSafari() throws {
         continueAfterFailure = true
-        a.open(URL(string: ProcessInfo.processInfo.environment["ADRES"] ?? "https://njord58.github.io/yht-harita/uygulama/")!)
-        for b in ["Continue", "Not Now", "Close"] where a.buttons[b].waitForExistence(timeout: 3) { a.buttons[b].firstMatch.tap() }
-        guard bul("Hangi trendesin?").waitForExistence(timeout: 90) else { print("SONUÇ ✗ sayfa açılmadı:", a.debugDescription.prefix(3000)); resim("acilmadi"); return XCTFail("sayfa açılmadı") }
+        a.activate() // adres iş akışında açıldı (simctl openurl)
+        for b in ["Continue", "Not Now", "Close"] where a.buttons[b].waitForExistence(timeout: 3) { print("SONUÇ karşılama:", b); a.buttons[b].firstMatch.tap() }
+        if !bul("Hangi trendesin?").waitForExistence(timeout: 60) { print("SONUÇ ilk bekleyiş boş, adres yeniden açılıyor"); agac(); a.open(URL(string: "https://njord58.github.io/yht-harita/uygulama/")!) }
+        guard bul("Hangi trendesin?").waitForExistence(timeout: 90) else { print("SONUÇ ✗ sayfa açılmadı"); agac(); resim("acilmadi"); return XCTFail("sayfa açılmadı") }
         sleep(4); resim("1-acilis"); print("SONUÇ ✓ sayfa açıldı")
 
         dokun("Hatlar", bekle: "Marmaray hattı"); resim("2-hatlar"); dokun("Yolculuk", bekle: "Hangi trendesin?")
