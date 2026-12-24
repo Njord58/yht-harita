@@ -1,11 +1,11 @@
 // Kaydedilmiş yolculuklar: paylaş, sil.
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { span } from '../core/format';
 import { listRecordings, removeRecording, shareRecording, type Meta } from '../kayit';
 import { C } from '../theme';
 import { T } from '../ui';
 import { serviceOf } from '../useTrip';
-import { span } from './Trip';
 
 export function Records() {
   const [list, setList] = useState<Meta[]>([]), [asking, setAsking] = useState<string | null>(null), [error, setError] = useState(false);

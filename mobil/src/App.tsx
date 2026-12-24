@@ -2,9 +2,10 @@ import { useFonts } from 'expo-font';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { clock } from './core/format';
 import { STATION } from './data/duraklar';
 import { MapView, type MapHandle } from './map/MapView';
 import { LINE_ROUTES } from './map/scene';
@@ -12,7 +13,7 @@ import { boundsOf, TURKEY, type Bounds } from './map/world';
 import { About } from './screens/About';
 import { Lines } from './screens/Lines';
 import { Setup } from './screens/Setup';
-import { clock, Trip } from './screens/Trip';
+import { Trip } from './screens/Trip';
 import { C } from './theme';
 import { T } from './ui';
 import { serviceOf, useTrip, type TripConfig } from './useTrip';
@@ -71,7 +72,8 @@ function Main() {
 
   return (
     <View style={{ flex: 1 }}>
-      {config && <KeepAwake />}
+      {/* Telefonda GPS yolculuğu arka planda da sürer, ekranın açık kalması gerekmez */}
+      {config && (Platform.OS === 'web' || config.source === 'sahte') && <KeepAwake />}
       <View style={{ flex: 1, overflow: 'hidden' }}>
         <MapView train={train} done={done} trip={layer} follow={follow && !!config} onPan={onPan} onStation={setPicked} selected={picked} bottom={bottom} handle={setMap} />
 

@@ -1,6 +1,6 @@
 // Sefer seçimi: güzergâh, yön, duraklar, tren, konum kaynağı.
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { STATION } from '../data/duraklar';
 import { SERVICES } from '../data/seferler';
 import { TRAINS } from '../data/trenler';
@@ -47,6 +47,7 @@ export function Setup({ onStart, onPreview }: { onStart(c: TripConfig): void; on
         ))}
       </View>
       <Button label="GPS ile başla" onPress={() => start('gps')} style={{ marginTop: 20 }} />
+      <T size={14} color={C.soluk} style={{ marginTop: 8 }}>{Platform.OS === 'web' ? 'Tarayıcıda ekran açık ve bu sayfa önde kalmalı.' : 'Ekran kapalıyken de sürer. Varış saati bildirimde görünür.'}</T>
       <Button label="Sahte trenle dene" kind="cizgi" onPress={() => start('sahte')} style={{ marginTop: 10 }} />
     </ScrollView>
   );

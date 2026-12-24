@@ -3,9 +3,11 @@ import type { SkPath } from '@shopify/react-native-skia';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
+import { clearNotice, prepareNotice, showNotice } from './bildirim';
 import { estimate, type Eta } from './core/eta';
 import { inTunnel, pointAt } from './core/geo';
 import { buildProfile } from './core/speedProfile';
+import { clock, span } from './core/format';
 import { toRow, type EtaRow, type FixRow } from './core/recording';
 import { createTracker, type Mode } from './core/tracker';
 import { LINES } from './data';
@@ -62,9 +64,33 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
     };
     const hidden = AppState.addEventListener('change', st => { if (st !== 'active') flush(); });
 
+    // Arka planda ekran döngüsü durur; kayıt ve bildirim bu yüzden ölçüm geldikçe de yürütülür
+    let lastNotice = 0, noticeStop = -1;
+    const housekeep = (now: number): Eta[] => {
+      const st = tracker.state;
+      if (rec && Date.now() / 1000 - lastWrite > 10) flush();
+      if (st.s === null) return [];
+      const s = st.s, etas = estimate(st, stops, profile);
+      if (rec && now - lastEta >= 60) {
+        lastEta = now;
+        shownEtas.push([Math.round(now), Math.round(s), st.mode, Math.round(st.k * 1000) / 1000, etas.filter(e => !e.here).map(e => [stops[e.stop].id, Math.round(e.t), Math.round(e.err)])]);
+      }
+      const e = etas.find(q => !q.here);
+      if (config.source === 'gps' && (now - lastNotice >= 60 || (e?.stop ?? -1) !== noticeStop)) {
+        lastNotice = now; noticeStop = e?.stop ?? -1;
+        if (e) showNotice(`${stops[e.stop].ad}, varış ${clock(e.t)}`, `${span(e.t - now)}, ${((stops[e.stop].s - s) / 1000).toFixed(0)} km kaldı`);
+        else showNotice('Yolculuk bitti', `${stops[stops.length - 1].ad} durağındasın. Kaydı kapatmayı unutma.`);
+      }
+      return etas;
+    };
+    if (config.source === 'gps') prepareNotice();
+
     source.start(f => {
       // Hat üstünde hiç görülmediyse kaydedilmez: evde açılan ekran kayıt üretmesin
-      if (tracker.fix(f) || tracker.state.s !== null) { setError(null); if (rec) fixes.push(toRow(f)); }
+      if (!alive || !(tracker.fix(f) || tracker.state.s !== null)) return;
+      if (rec) fixes.push(toRow(f));
+      if (AppState.currentState !== 'active') housekeep(f.t);
+      else setError(null);
     }, m => { if (alive) setError(m); });
 
     const frame = () => {
@@ -86,11 +112,7 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
       }
       if (real - lastSnap > 500) {
         lastSnap = real;
-        const s = st.s ?? 0, etas = estimate(st, stops, profile);
-        if (rec && st.s !== null && now - lastEta >= 60) {
-          lastEta = now;
-          shownEtas.push([Math.round(now), Math.round(s), st.mode, Math.round(st.k * 1000) / 1000, etas.filter(e => !e.here).map(e => [stops[e.stop].id, Math.round(e.t), Math.round(e.err)])]);
-        }
+        const s = st.s ?? 0, etas = housekeep(now);
         setSnap({
           now, mode: st.mode, s, v: st.v, next: st.next, tunnel: st.s !== null && inTunnel(route, s), silent: now - st.fixT,
           atStop: st.s !== null && st.v < 1 && Math.abs(stops[st.next].s - s) < 150, etas,
@@ -99,7 +121,7 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
       }
     };
     raf = requestAnimationFrame(frame);
-    return () => { flush(); hidden.remove(); alive = false; cancelAnimationFrame(raf); source.stop(); };
+    return () => { flush(); hidden.remove(); alive = false; if (config.source === 'gps') clearNotice(); cancelAnimationFrame(raf); source.stop(); };
   }, [trip, config, train, done]);
 
   /** Önümüzdeki yavaşlama nedeni. */

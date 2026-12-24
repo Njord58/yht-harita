@@ -7,15 +7,44 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0C1A24",
-    "ios": { "supportsTablet": true, "bundleIdentifier": "com.yhtharita.app" },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.yhtharita.app"
+    },
     "android": {
       "package": "com.yhtharita.app",
-      "adaptiveIcon": { "backgroundColor": "#0C1A24", "foregroundImage": "./assets/icon.png" }
+      "adaptiveIcon": {
+        "backgroundColor": "#0C1A24",
+        "foregroundImage": "./assets/icon.png"
+      },
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
-    "web": { "bundler": "metro", "output": "single", "favicon": "./assets/favicon.png" },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
     "plugins": [
       "expo-font",
-      ["expo-location", { "locationWhenInUsePermission": "Trenin hat üzerindeki yerini ve varış süresini göstermek için konumun kullanılır. Konum telefondan dışarı gönderilmez." }]
+      [
+        "expo-notifications",
+        {
+          "color": "#FFB43C",
+          "defaultChannel": "yolculuk"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Trenin hat üzerindeki yerini ve varış süresini göstermek için konumun kullanılır. Konum telefondan dışarı gönderilmez.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ]
     ]
   }
 }

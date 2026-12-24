@@ -1,5 +1,5 @@
 // Üretilmiş dosya. İlk açılıştan sonra uygulama internetsiz çalışır.
-const AD = 'demiryolu-2cb1707229', DOSYALAR = ["./","Barlow_600SemiBold.ttf","Barlow_500Medium.ttf","Barlow_700Bold.ttf","app-ef72df0c54.js","canvaskit.wasm","barlow-lisans.txt","simge.png","manifest.webmanifest","index.html"];
+const AD = 'demiryolu-f28c36462f', DOSYALAR = ["./","Barlow_600SemiBold.ttf","Barlow_500Medium.ttf","Barlow_700Bold.ttf","app-46e04efa9c.js","canvaskit.wasm","barlow-lisans.txt","simge.png","manifest.webmanifest","index.html"];
 self.addEventListener('install', e => { e.waitUntil(caches.open(AD).then(c => c.addAll(DOSYALAR.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('demiryolu-') && x !== AD).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
