@@ -58,12 +58,39 @@ OSM'yi karşılaştırmada kullanırken çizgi, tünel veya hız etiketi **kopya
 - Natural Earth'te konvansiyonel ağ var, YHT hatları yok ve çizgiler kaba. Tek başına yetmez.
 - Referans veride Türkiye ve yakın çevresinde 13.119 ray parçası var. Planlanan bazı hatlar inşaat/işletme ayrımı güvenilmez biçimde işaretli, hız sınırı alanı ise tamamen boş. Yani hazır veri alsaydık bile ayıklama gerekecekti.
 
+### Eskişehir–İstanbul koridoru denemesi
+
+Altı bölgenin uydu görüntüsüne bakıldı ve koridor, Overture'daki OSM kaynaklı referans hatla ölçüldü (yalnızca denetim).
+
+| Kesim | Uzunluk | Tünel | Uydudan görünürlük |
+|---|---|---|---|
+| Eskişehir–Bozüyük | 46 km | yok | Açık arazide belirgin |
+| Bozüyük–Bilecik | 32 km | 3 tünel, 6,8 km | Zor: kıvrımlı, karayoluyla karışıyor |
+| Bilecik–Arifiye | 86 km | 19 tünel, 29,8 km (en uzunu 4,1 km) | Tünel ağızları ve aradaki açık kesimler seçiliyor |
+| Arifiye–İzmit | 40 km | 1 kısa | Otoyol ve gölle yan yana, dikkat ister |
+| İzmit–Gebze | 47 km | 8 kısa, 2,4 km | Kıyıda seçiliyor, şehirde zor |
+| Gebze–Pendik | 19 km | yok denecek kadar | Şehir içi, zor |
+
+Uzunluklar referans veride en kısa yoldan hesaplandı; trenin kullandığı hatla birebir aynı olmayabilir. 250 km/sa'te 4,1 km yaklaşık 1 dakikadır.
+
+**Otomatik çizim başarısız.** 1,5 km'de bir doğru nokta verildiğinde bile betiğin çizgisi yola, dereye kaydı: kesimine göre hattın yalnızca %30–60'ı 30 m içinde kaldı. Aynı noktaları düz çizgiyle birleştirmek çoğu kesimde daha iyiydi.
+
+**Elle nokta + yumuşak eğri yeterli görünüyor.** Tıklamalar referans üzerinde 10 m hatayla benzetildi:
+
+| Nokta aralığı | Koridorda nokta | Açık hatta ≤ 30 m |
+|---|---|---|
+| 500 m | yaklaşık 500 | %96 |
+| 750 m | yaklaşık 350 | %89 |
+| 1.000 m | yaklaşık 280 | %75 |
+
+Bu bir benzetimdir; gerçek tıklama, rayın görülemediği yerlerde daha kötü çıkabilir. Tünel içinde medyan sapma 20 m, ama %5'lik kuyruk yaklaşık 200 m.
+
 ### Çizim yöntemi
 
-1. Hat üzerinde elle seyrek kontrol noktaları konur.
-2. Betik, uydu görüntüsünde bu noktalar arasında raya en uygun yolu bulur.
-3. Eğriler yumuşatılır, 25 m aralıkla örneklenir.
-4. Tüneller görüntüde görünmez: iki portal işaretlenir, arası eğriyle bağlanır ve `tahmini` olarak etiketlenir.
+1. Uydu görüntüsü üzerinde 500 m'de bir, kıvrımlı yerde daha sık nokta konur (basit bir tıklama aracı yazılır).
+2. Noktalardan yumuşak eğri geçirilir, 25 m aralıkla örneklenir.
+3. Tünellerde iki ağız işaretlenir, arası eğriyle bağlanır ve `tahmini` olarak etiketlenir.
+4. GPS yolculuk kaydı geldikçe çizgi onunla düzeltilir.
 5. Betik referansla sapmayı raporlar. Kabul: açık hatta %95 ≤ 30 m.
 
 ### Hat kademeleri
@@ -123,7 +150,27 @@ tools/       uydu çizimi, sapma raporu, Helsinki indirme (uygulamaya girmez)
 
 ## 7. Doğrulama
 
-Helsinki kaynağı denendi: S 33 seferinin 22 Aralık kaydında 7.799 nokta, tipik 2 sn aralık, 201 km/sa tepe hız ve 663 sn'ye varan boşluk var. Algoritma testi için uygun. Referans hat olarak aynı trenin başka günkü kaydı kullanılır; böylece Finlandiya haritası gerekmez.
+### Helsinki demosu: ilk sonuçlar
+
+`demo/helsinki/index.html` çalışıyor: 5 saniyede bir canlı tren konumu, kendi haritamız, GPS kesme düğmesi. Raylar tren kayıtlarından öğrenildi. Hat ve tempo 22 Aralık'tan, sınav 21 Aralık'tan (41 sefer). Tam çıktı: `demo/helsinki/sonuc.txt`.
+
+| Ölçüm | Son hızı koru (önceki öneri) | Hız profili (yeni) |
+|---|---|---|
+| 120 sn kesintide medyan sapma | 1.058 m | 157 m |
+| 300 sn kesintide medyan sapma | 2.616 m | 246 m |
+| Havalimanı tüneli, çıkışta medyan sapma (6 geçiş) | 3.807 m | 1.039 m |
+
+| Varış tahmini, 15–30 dk sonrası | Medyan hata |
+|---|---|
+| Eski yöntem: mesafe / anlık hız | 445 sn |
+| Yeni | 46 sn |
+
+- Banliyö trenleri sık durur; YHT için bu sayılar doğrudan geçerli değildir.
+- Kötü durumlar medyandan epey kötü: 120 sn kesintide %90 dilimi 801 m.
+- Havalimanı tüneli yaklaşık 7–8 dakika sürüyor ve içinde duraklar var; tek tek YHT tünellerinden çok daha zor.
+- Yeni yöntem geçmiş kayıtlardan tempo ve tarifeden kalkış saati kullanıyor. **YHT için aynı doğruluk gerçek yolculuk kaydı ister.**
+
+### Hedefler
 
 | Ölçüt | Hedef |
 |---|---|
@@ -141,7 +188,7 @@ Hedefler başlangıç değeridir; ilk ölçümden sonra gerekçesiyle güncellen
 | Aşama | İş | Bitti sayılması için |
 |---|---|---|
 | 1. hafta başı | Expo iskeleti, `core/`, simülasyon, Skia denemesi | Testler geçiyor, sahte tren telefonda hareket ediyor |
-| 1. hafta sonu | Uydu çizim aracı, Ankara–Eskişehir pilotu | Sapma ≤ 30 m |
+| 1. hafta sonu | Tıklama aracı, Bilecik–Arifiye pilotu (en tünelli kesim) | Açık hatta %95 ≤ 30 m |
 | 2. hafta | Kalan A hatları, altlık harita, hız profili ve ETA, Helsinki raporu | Bölüm 7 tablosu dolu |
 | 3. hafta başı | B ve C hatları, ekranlar, yolculuk kaydı | Uçak modunda baştan sona demo |
 | 3. hafta sonu | Gerçek yolculuk ayarı, rapor, sunum | Prova yapıldı |

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Helsinki tren takibi</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--kara:#1d2725;--panel:#111a19;--cizgi:#30403d;--yazi:#eef4f1;--soluk:#a3b5af;--gps:#62d99a;--tahmin:#ffd166;--uyari:#ff8f7a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--kara);color:var(--yazi);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+#alan{position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+button,select{font:inherit;color:var(--yazi);background:var(--panel);border:1px solid var(--cizgi);border-radius:10px;min-height:44px;padding:0 14px}
+button{cursor:pointer}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--tahmin);outline-offset:2px}
+button[aria-pressed=true]{background:var(--yazi);color:#12201d;border-color:var(--yazi);font-weight:600}
+#ust{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+#ust>*{pointer-events:auto}
+#durum{background:var(--panel);border:1px solid var(--cizgi);border-radius:10px;padding:10px 14px;font-size:14px}
+#yakin{position:absolute;right:10px;bottom:10px;display:grid;gap:8px}#yakin button{width:44px;padding:0;font-size:20px}
+aside{background:var(--panel);border-top:1px solid var(--cizgi);padding:14px 16px max(14px,env(safe-area-inset-bottom));max-height:46vh;overflow:auto}
+h1{font-size:21px;margin:0;line-height:1.2}
+#rozet{display:inline-block;margin:8px 0 12px;padding:4px 10px;border-radius:8px;font-size:14px;font-weight:600;background:var(--gps);color:#0c1f16}
+#rozet.tahmini{background:var(--tahmin);color:#2b2000}
+#sayilar{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:12px;margin:0 0 12px}
+#sayilar dt{font-size:13px;color:var(--soluk)}#sayilar dd{margin:0;font-size:25px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.2}#sayilar small{font-size:14px;font-weight:400;color:var(--soluk)}
+#kes{width:100%}#kes[aria-pressed=true]{background:var(--tahmin);border-color:var(--tahmin)}
+#sapma{font-size:14px;color:var(--soluk);margin:8px 0 12px;min-height:20px}
+ol{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:8px 0;border-top:1px solid var(--cizgi);font-variant-numeric:tabular-nums}
+li span:last-child{text-align:right}li small{color:var(--soluk)}
+details{margin-top:12px;font-size:14px;color:var(--soluk)}summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+[hidden]{display:none!important}
+@media(min-width:800px){body{grid-template:minmax(0,1fr)/minmax(0,1fr) 360px}aside{max-height:none;border-top:0;border-left:1px solid var(--cizgi);padding:20px}}
+</style>
+</head>
+<body>
+<div id="alan"><canvas id="harita" aria-label="Helsinki çevresi tren haritası"></canvas>
+<div id="ust"><button id="canli" aria-pressed="false">Canlı</button><button id="kayit" aria-pressed="false">Kayıt</button><select id="sefer" aria-label="Kayıtlı sefer" hidden></select><select id="hiz" aria-label="Oynatma hızı" hidden><option value="1">1×</option><option value="10" selected>10×</option><option value="30">30×</option></select><div id="durum" role="status">Bağlanıyor…</div></div>
+<div id="yakin"><button id="arti" aria-label="Yakınlaş">+</button><button id="eksi" aria-label="Uzaklaş">−</button><button id="izle" aria-label="Treni izle" aria-pressed="true">◎</button></div></div>
+<aside><h1 id="ad">Tren aranıyor</h1><div id="rozet">Bekleniyor</div>
+<dl id="sayilar"><div><dt>Hız</dt><dd id="v">–</dd></div><div><dt>Sıradaki durak</dt><dd id="sd" style="font-size:19px">–</dd></div><div><dt>Varış</dt><dd id="sv">–</dd></div></dl>
+<button id="kes" aria-pressed="false">Tüneli dene: GPS'i kes</button><div id="sapma"></div><ol id="duraklar"></ol>
+<details><summary>Bu demo hakkında</summary><p>Konum trenlerin kendi GPS'inden gelir, telefonun GPS'i kullanılmaz. Raylar 22 Aralık 2026 tren kayıtlarından, kıyı çizgisi uydu görüntüsünden çıkarıldı. ± değerleri tahmindir.</p><p>Tren verisi: Fintraffic / digitraffic.fi, CC BY 4.0. Contains modified Copernicus Sentinel data 2026.</p></details></aside>
+<script>/*CORE*/</script>
+<script>const VERI=/*DATA*/null;</script>
+<script>
+{
+const T=globalThis.Takip,$=id=>document.getElementById(id),API='https://rata.digitraffic.fi/api/v1/';
+const R=VERI.routes;Object.values(R).forEach(T.prepare);
+const RENK={P:'#ff9e64',I:'#ff9e64',K:'#7cc4ff',R:'#c9a2ff',Z:'#c9a2ff',E:'#7be0c3',U:'#7be0c3',A:'#f7a8c4'};
+const saat=t=>new Date(t*1000).toLocaleTimeString('tr-TR',{timeZone:'Europe/Helsinki',hour:'2-digit',minute:'2-digit'});
+let mod=null,trenler=new Map(),secili=null,kesik=false,izle=true,fark=null,sefer=null,simT=0,simI=0,sonKare=performance.now(),nesil=0,basarisiz=0;
+const simdi=()=>mod==='canli'?Date.now()/1000-(fark??0):simT;
+
+// ---- harita ----
+const cv=$('harita'),cx=cv.getContext('2d'),taban=document.createElement('canvas'),tx=taban.getContext('2d');
+let W=0,H=0,D=1,gor={x:24.93,y:60.26,z:1700},eski='';
+const EN=Math.cos(60.25*Math.PI/180);
+const px=p=>[(p[0]-gor.x)*EN*gor.z+W/2,(gor.y-p[1])*gor.z+H/2];
+function boyut(){const r=cv.getBoundingClientRect();D=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;for(const c of[cv,taban]){c.width=W*D;c.height=H*D}eski=''}
+const izleyen=new ResizeObserver(boyut);izleyen.observe(cv);
+function yol(c,P,kapa){P.forEach((p,i)=>{const q=px(p);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])});if(kapa)c.closePath()}
+function tabanCiz(){
+  const k=[gor.x,gor.y,gor.z,W,H].join();if(k===eski)return;eski=k;
+  tx.setTransform(D,0,0,D,0,0);tx.fillStyle='#1d2725';tx.fillRect(0,0,W,H);
+  tx.fillStyle='#0f4256';for(const f of VERI.su){tx.beginPath();for(const r of f)yol(tx,r,true);tx.fill('evenodd')}
+  tx.lineJoin=tx.lineCap='round';
+  for(const r of Object.values(R)){tx.strokeStyle=RENK[r.line];tx.lineWidth=2.5;
+    const kes=(a,b)=>{const o=[];for(let s=a;s<b;s+=100)o.push(T.pointAt(r,s));o.push(T.pointAt(r,b));return o};
+    let s=0;for(const t of r.tunnels){tx.beginPath();yol(tx,kes(s,t[0]));tx.stroke();tx.setLineDash([3,6]);tx.beginPath();yol(tx,kes(t[0],t[1]));tx.stroke();tx.setLineDash([]);s=t[1]}
+    tx.beginPath();yol(tx,kes(s,r.len));tx.stroke()}
+  const kutu=[],gorulen=new Set();tx.font='13px system-ui,sans-serif';
+  const dur=[];for(const r of Object.values(R))r.stops.forEach((s,i)=>{if(!gorulen.has(s.code)){gorulen.add(s.code);dur.push([s,T.pointAt(r,s.s),i===0||i===r.stops.length-1||['PSL','TKL','LEN','HPL'].includes(s.code)])}});
+  dur.sort((a,b)=>b[2]-a[2]);
+  for(const[s,p,buyuk]of dur){const[x,y]=px(p);if(x<-50||y<-20||x>W+50||y>H+20)continue;
+    tx.beginPath();tx.arc(x,y,buyuk?4.5:3,0,7);tx.fillStyle='#eef4f1';tx.fill();
+    if(!buyuk&&gor.z<2500)continue;const w=tx.measureText(s.name).width,b=[x+8,y-9,x+12+w,y+9];
+    if(kutu.some(k=>b[0]<k[2]&&b[2]>k[0]&&b[1]<k[3]&&b[3]>k[1]))continue;kutu.push(b);
+    tx.lineWidth=4;tx.strokeStyle='#1d2725';tx.strokeText(s.name,x+9,y+5);tx.fillText(s.name,x+9,y+5)}
+}
+function ciz(){
+  const t=trenler.get(secili),st=t&&t.takip&&t.takip.state,yer=t&&(st&&st.s!=null?T.pointAt(t.rota,st.s):t.son);
+  if(izle&&yer&&W){const[x,y]=px(yer);if(Math.abs(x-W/2)>W*.22||Math.abs(y-H/2)>H*.22){gor.x+=(yer[0]-gor.x)*.12;gor.y+=(yer[1]-gor.y)*.12}}
+  tabanCiz();cx.setTransform(1,0,0,1,0,0);cx.drawImage(taban,0,0);cx.setTransform(D,0,0,D,0,0);
+  for(const o of trenler.values()){if(o===t||!o.son)continue;const s=o.takip&&o.takip.state,p=s&&s.s!=null?T.pointAt(o.rota,s.s):o.son,[x,y]=px(p);
+    cx.beginPath();cx.arc(x,y,o.takip?6:4,0,7);cx.fillStyle=o.takip?RENK[o.rota.line]:'#71827d';cx.fill();cx.lineWidth=1.5;cx.strokeStyle='#111a19';cx.stroke()}
+  if(!yer)return;
+  if(st&&st.mode==='tahmini'&&st.tick-st.fixT>15){const a=Math.max(0,st.s-2*st.sigma),b=Math.min(t.rota.len,st.s+2*st.sigma),o=[];for(let s=a;s<=b;s+=60)o.push(T.pointAt(t.rota,s));
+    cx.lineCap='round';cx.strokeStyle='rgba(255,209,102,.45)';cx.lineWidth=14;cx.beginPath();yol(cx,o);cx.stroke();
+    if(kesik&&t.son){const[x,y]=px(t.son);cx.beginPath();cx.arc(x,y,9,0,7);cx.lineWidth=3;cx.strokeStyle='#fff';cx.stroke()}}
+  const[x,y]=px(yer);cx.beginPath();cx.arc(x,y,10,0,7);cx.fillStyle=st&&st.mode==='tahmini'&&st.tick-st.fixT>15?'#ffd166':'#62d99a';cx.fill();cx.lineWidth=3;cx.strokeStyle='#fff';cx.stroke();
+}
+const yakin=(k,x=W/2,y=H/2)=>{const a=(x-W/2)/EN/gor.z+gor.x,b=gor.y-(y-H/2)/gor.z,z=Math.max(500,Math.min(60000,gor.z*k));gor.z=z;gor.x=a-(x-W/2)/EN/z;gor.y=b+(y-H/2)/z};
+const izleAyar=b=>{izle=b;$('izle').setAttribute('aria-pressed',b)};
+const par=new Map();let tasindi=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);par.set(e.pointerId,[e.offsetX,e.offsetY]);if(par.size===1)tasindi=0};
+cv.onpointermove=e=>{const o=par.get(e.pointerId);if(!o)return;const n=[e.offsetX,e.offsetY];
+  if(par.size===1){tasindi+=Math.hypot(n[0]-o[0],n[1]-o[1]);if(tasindi>6){izleAyar(false);gor.x-=(n[0]-o[0])/EN/gor.z;gor.y+=(n[1]-o[1])/gor.z}}
+  else{const d=[...par].find(q=>q[0]!==e.pointerId)[1];tasindi=99;yakin(Math.hypot(n[0]-d[0],n[1]-d[1])/(Math.hypot(o[0]-d[0],o[1]-d[1])||1),(n[0]+d[0])/2,(n[1]+d[1])/2)}
+  par.set(e.pointerId,n)};
+cv.onpointercancel=e=>par.delete(e.pointerId);
+cv.onpointerup=e=>{par.delete(e.pointerId);if(tasindi>6)return;let en=null,m=28;for(const[n,o]of trenler){if(!o.takip||o.takip.state.s==null)continue;const q=px(T.pointAt(o.rota,o.takip.state.s)),d=Math.hypot(q[0]-e.offsetX,q[1]-e.offsetY);if(d<m){m=d;en=n}}if(en!=null)sec(en)};
+cv.addEventListener('wheel',e=>{e.preventDefault();yakin(Math.exp(-e.deltaY/500),e.offsetX,e.offsetY)},{passive:false});
+$('arti').onclick=()=>yakin(1.5);$('eksi').onclick=()=>yakin(1/1.5);$('izle').onclick=()=>izleAyar(!izle);
+
+// ---- tren ----
+function sec(n){if(n!==secili&&kesik)kesAyar(false);secili=n;izleAyar(true);panel()}
+function kesAyar(b){kesik=b;$('kes').setAttribute('aria-pressed',b);$('kes').textContent=b?"GPS'i geri ver":"Tüneli dene: GPS'i kes"}
+$('kes').onclick=()=>{kesAyar(!kesik);panel()};
+function olcum(n,t,lon,lat,v){
+  const o=trenler.get(n);if(!o||(o.t&&t<=o.t))return;o.t=t;o.son=[lon,lat];
+  if(o.takip&&!(kesik&&n===secili))o.takip.fix(t,lon,lat,v);
+}
+// Sefer çizelgesini hatla eşleştirir; durakları tutmuyorsa tren yalnızca nokta olarak kalır.
+function kur(n,hat,sat){ // sat: [kod, tür, tarife sn]
+  const k=[],dep=[],var_=[];for(const[c,ty,t]of sat){if(ty==='ARRIVAL'||!k.length)k.push(c);const i=k.length-1;if(ty==='ARRIVAL')var_[i]=t;else dep[i]=t}
+  const r=R[`${hat} ${k[0]}-${k.at(-1)}`],o={hat,k};
+  if(r&&r.stops.map(s=>s.code).join()===k.join()){o.rota=r;o.takip=T.createTracker(r,{depart:dep});o.var=var_;o.dep=dep}
+  trenler.set(n,o);return o;
+}
+function panel(){
+  const o=trenler.get(secili),st=o&&o.takip&&o.takip.state;
+  $('kes').disabled=!st||st.s==null;
+  if(!st||st.s==null){$('ad').textContent=o?`${o.hat} treni, konum bekleniyor`:'Tren aranıyor';$('duraklar').replaceChildren();for(const i of['v','sd','sv'])$(i).textContent='–';$('sapma').textContent='';return}
+  const est=st.mode==='tahmini'&&st.tick-st.fixT>15,E=o.takip.eta(),r=o.rota;
+  $('ad').textContent=`${o.hat} treni ${secili}: ${r.stops[0].name} – ${r.line==='P'||r.line==='I'?'Havalimanı halkası':r.stops.at(-1).name}`;
+  $('rozet').className=est?'tahmini':'';$('rozet').textContent=est?`Tahmini konum · ±${Math.round(st.sigma*2/50)*50} m`:'GPS ile izleniyor';
+  $('v').replaceChildren((est?'≈':'')+Math.round(st.v*3.6),Object.assign(document.createElement('small'),{textContent:' km/sa'}));
+  const n=E.find(e=>!e.here)||E[0];
+  if(n){$('sd').textContent=r.stops[n.i].name;const dk=(n.t-simdi())/60;$('sv').textContent=dk<1?'<1 dk':Math.round(dk)+' dk'}
+  if(kesik&&o.son){const p=T.project(r,o.son[0],o.son[1],st.s-6000,st.s+6000);$('sapma').textContent=p?`Gerçek konumdan sapma: ${Math.round(Math.abs(p.s-st.s))} m (beyaz halka gerçek yer)`:''}
+  else $('sapma').textContent=est?'Ölçüm gelmiyor, konum hat üzerinde tahmin ediliyor.':'';
+  $('duraklar').replaceChildren(...E.map(e=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span'),k=document.createElement('small');
+    a.textContent=r.stops[e.i].name;b.textContent=e.here?'durakta':saat(e.t);
+    if(!e.here){const g=o.var&&o.var[e.i]?Math.round((e.t-o.var[e.i])/60):0;k.textContent=` ±${Math.max(1,Math.round(e.err/60))} dk`+(g>0?`, ${g} dk geç`:'')}b.append(k);li.append(a,b);return li}));
+}
+
+// ---- canlı kaynak ----
+async function al(u){const c=new AbortController(),z=setTimeout(()=>c.abort(),12000);try{const r=await fetch(API+u,{signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(z)}}
+async function cizelge(g){
+  const L=await al('live-trains/station/PSL?minutes_before_departure=60&minutes_after_departure=60&minutes_before_arrival=60&minutes_after_arrival=60&train_categories=Commuter');
+  if(g!==nesil)return;for(const t of L){if(t.cancelled||trenler.has(t.trainNumber)&&trenler.get(t.trainNumber).k)continue;
+    kur(t.trainNumber,t.commuterLineID,t.timeTableRows.filter(r=>r.trainStopping&&r.commercialStop!==false).map(r=>[r.stationShortCode,r.type,Date.parse(r.scheduledTime)/1000]))}
+}
+async function konumlar(g){
+  const L=await al('train-locations/latest/?bbox=24.2,60.05,25.95,61.1');if(g!==nesil||!L.length)return;
+  const s=L.map(x=>Date.parse(x.timestamp)/1000),f=Date.now()/1000-Math.max(...s);fark=fark==null?f:Math.min(fark+.05,f);
+  L.forEach((x,i)=>{if(simdi()-s[i]>300)return;if(!trenler.has(x.trainNumber))trenler.set(x.trainNumber,{hat:''});const[a,b]=x.location.coordinates;olcum(x.trainNumber,s[i],a,b,x.speed/3.6)});
+  const simd=simdi();for(const[n,o]of trenler){const son=o.takip&&o.takip.state.s!=null&&o.rota.len-o.takip.state.s<120;
+    if(o.t&&(simd-o.t>900||(son&&o.takip.state.v<1&&simd>o.var.at(-1)+30))){if(son||simd-o.t>900){trenler.delete(n);if(n===secili){secili=null;kesAyar(false)}}}}
+  if(secili==null||!trenler.get(secili)){let en=null,m=-1;for(const[n,o]of trenler){const q=o.takip&&o.takip.state;if(!q||q.s==null||q.v<3)continue;const p=(o.rota.len-q.s)/1000+(o.rota.tunnels.some(t=>q.s<t[0])?100:0);if(p>m){m=p;en=n}}if(en!=null)sec(en)}
+  const n=[...trenler.values()].filter(o=>o.takip&&o.takip.state.s!=null).length;$('durum').textContent=`${n} tren izleniyor · Helsinki ${saat(simd)}`;
+}
+async function canliDongu(g){let c=0;
+  while(g===nesil){
+    if(!document.hidden){try{if(simdi()>=c){await cizelge(g);if(g===nesil)c=simdi()+240}if(g!==nesil)return;await konumlar(g);basarisiz=0}
+      catch(e){if(g!==nesil)return;basarisiz++;if(fark==null&&basarisiz>=2){modAyar('kayit');$('durum').textContent='Canlı veriye ulaşılamadı, kayıt oynatılıyor';return}$('durum').textContent='Bağlantı yok, konumlar tahmin ediliyor'}}
+    await new Promise(r=>setTimeout(r,5000))}
+}
+// ---- kayıt kaynağı ----
+function kayitBasla(i){const k=VERI.kayit[i];sefer=k;trenler=new Map();kesAyar(false);kur(k.num,k.line,k.sat);simI=0;simT=k.fix[0][0];sec(k.num)}
+function modAyar(m){nesil++;mod=m;trenler=new Map();secili=null;sefer=null;fark=null;basarisiz=0;kesAyar(false);
+  $('canli').setAttribute('aria-pressed',m==='canli');$('kayit').setAttribute('aria-pressed',m==='kayit');$('sefer').hidden=$('hiz').hidden=m==='canli';
+  if(m==='canli'){$('durum').textContent='Bağlanıyor…';panel();canliDongu(nesil)}else{kayitBasla(+$('sefer').value||0);$('durum').textContent='Kayıt oynatılıyor'}}
+$('canli').onclick=()=>modAyar('canli');$('kayit').onclick=()=>modAyar('kayit');$('sefer').onchange=()=>kayitBasla(+$('sefer').value);
+VERI.kayit.forEach((k,i)=>$('sefer').add(new Option(k.ad,i)));
+
+let sonPanel=0;
+function kare(z){
+  const dt=Math.min(5,(z-sonKare)/1000);sonKare=z;
+  if(mod==='kayit'&&sefer){simT+=dt*+$('hiz').value;while(simI<sefer.fix.length&&sefer.fix[simI][0]<=simT){const f=sefer.fix[simI++];olcum(sefer.num,f[0],f[1],f[2],f[3])}
+    if(simT>sefer.fix.at(-1)[0]+60)kayitBasla(+$('sefer').value)}
+  const t=simdi();for(const o of trenler.values())if(o.takip)o.takip.tick(t);
+  if(W)ciz();if(z-sonPanel>500){sonPanel=z;panel()}
+  requestAnimationFrame(kare)}
+modAyar('canli');requestAnimationFrame(kare);
+globalThis.__demo={trenler:()=>trenler,secili:()=>secili,simdi};
+}
+</script>
+</body>
+</html>

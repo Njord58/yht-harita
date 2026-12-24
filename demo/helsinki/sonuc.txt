@@ -1,0 +1,23 @@
+41/42 sınav seferi, 34054 ölçüm
+
+1) Yapay GPS kesintisi (+15 m gürültü), kesinti sonu sapması
+60 sn sabit hız  n=234 medyan 443 m, %90 855 m, ±2σ içinde %32, toparlanma medyan 6 sn %90 13 sn, 60 sn'de dönemeyen 0
+60 sn hız profili n=234 medyan 98 m, %90 669 m, ±2σ içinde %92, toparlanma medyan 1 sn %90 4 sn, 60 sn'de dönemeyen 0
+120 sn sabit hız  n=232 medyan 1058 m, %90 1988 m, ±2σ içinde %17, toparlanma medyan 9 sn %90 15 sn, 60 sn'de dönemeyen 0
+120 sn hız profili n=232 medyan 157 m, %90 801 m, ±2σ içinde %92, toparlanma medyan 1 sn %90 4 sn, 60 sn'de dönemeyen 0
+300 sn sabit hız  n=220 medyan 2616 m, %90 4626 m, ±2σ içinde %9, toparlanma medyan 10 sn %90 16 sn, 60 sn'de dönemeyen 1
+300 sn hız profili n=220 medyan 246 m, %90 949 m, ±2σ içinde %98, toparlanma medyan 1 sn %90 4 sn, 60 sn'de dönemeyen 1
+
+2) Gerçek tünel (havalimanı halkası, P ve I): GPS kendiliğinden kesiliyor
+sabit hız  çıkış sapması n=6 medyan 3807 m, en kötü 6071 m; yer altı durağına varış hatası n=12 medyan 53 sn, en kötü 129 sn
+hız profili çıkış sapması n=6 medyan 1039 m, en kötü 2182 m; yer altı durağına varış hatası n=12 medyan 15 sn, en kötü 29 sn
+
+3) Varış tahmini (gerçekleşen varışa göre)
+0–5 dk sonrası n=2257: medyan 13 sn, %90 40 sn | eski yöntem (mesafe/hız) medyan 41 sn
+5–15 dk sonrası n=3814: medyan 31 sn, %90 83 sn | eski yöntem (mesafe/hız) medyan 195 sn
+15–30 dk sonrası n=3382: medyan 46 sn, %90 131 sn | eski yöntem (mesafe/hız) medyan 445 sn
+30–60 dk sonrası n=2289: medyan 64 sn, %90 171 sn | eski yöntem (mesafe/hız) medyan 787 sn
+gösterilen ± aralığına düşen: %93
+
+4) 5 km sahte sıçrama ve ters yön
+reddedilen 327/332
