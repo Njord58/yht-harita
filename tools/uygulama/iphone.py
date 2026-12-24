@@ -1,0 +1,48 @@
+"""Sanal iPhone'da Safari denemesi (macOS): python3 iphone.py https://…/uygulama/  (selenium ister)"""
+import json, subprocess, sys, time
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.safari.options import Options
+
+URL = sys.argv[1]
+sim = lambda *a: subprocess.run(["xcrun", "simctl", *a], capture_output=True, text=True, timeout=300)
+aygit = [(r, d) for r, l in json.loads(sim("list", "devices", "available", "-j").stdout)["devices"].items() if "iOS" in r for d in l if d["name"].startswith("iPhone")]
+r, d = sorted(aygit, key=lambda x: [int(n) for n in x[0].split("iOS-")[1].split("-")])[-1]
+print("aygıt:", d["name"], r.split(".")[-1]); U = d["udid"]
+sim("boot", U); sim("bootstatus", U, "-b"); sim("privacy", U, "grant", "location", "com.apple.mobilesafari")
+o = Options(); o.set_capability("platformName", "iOS"); o.set_capability("safari:useSimulator", True); o.set_capability("safari:deviceUDID", U)
+b = webdriver.Safari(options=o); b.set_page_load_timeout(90); hata = []
+resim = lambda n: (sim("io", U, "screenshot", f"iphone-{n}.png"), b.save_screenshot(f"iphone-{n}-sayfa.png"))
+metin = lambda: b.execute_script("return document.body.innerText")
+
+
+def bekle(yazi, sure=60):
+    son = time.time() + sure
+    while time.time() < son:
+        if yazi in metin(): return True
+        time.sleep(1)
+    hata.append(f"'{yazi}' görünmedi"); print("EKRAN:", metin()[:600]); resim("dustu"); return False
+
+
+def bas(yazi):
+    e = b.find_elements(By.XPATH, f"//*[normalize-space(text())='{yazi}']") or b.find_elements(By.CSS_SELECTOR, f"[aria-label='{yazi}']")
+    if not e: hata.append(f"'{yazi}' yok"); return
+    b.execute_script("arguments[0].scrollIntoView({block:'center'})", e[-1]); time.sleep(.4); e[-1].click(); time.sleep(1)
+
+
+b.get(URL); bekle("Hangi trendesin?", 90); time.sleep(3); resim("1-acilis")
+print("tuval:", b.execute_script("const c=document.querySelector('canvas');return c&&[c.width,c.height,innerWidth,innerHeight,document.documentElement.scrollWidth]"))
+bas("Ankara – Sivas"); bas("Sahte trenle dene"); bekle("km/sa"); time.sleep(4); resim("2-sahte")
+bas("Durak listesini aç"); bas("60 kat"); resim("3-duraklar"); bas("Durak listesini kapat")
+s = [metin()]; time.sleep(6); s.append(metin()); print("tren ilerliyor:", s[0] != s[1])
+if s[0] == s[1]: hata.append("tren ilerlemiyor")
+print("kare/sn:", b.execute_async_script("const r=arguments[0];let n=0,t=performance.now();const f=()=>{n++;performance.now()-t>3000?r(Math.round(n/3)):requestAnimationFrame(f)};f()")); resim("4-ilerleyen")
+bas("Durak listesini aç"); bas("Yolculuğu bitir")
+sim("location", U, "start", "--speed=60", "--interval=1", "39.8100,35.3200", "39.7950,35.4500")
+bas("Seferlere dön") if "Seferlere dön" in metin() else None
+bas("Ankara – Sivas"); bas("GPS ile başla"); time.sleep(4); resim("5-izin")
+try: b.switch_to.alert.accept()
+except Exception as e: print("izin penceresi WebDriver'a görünmedi")
+time.sleep(10); resim("6-gps"); print("GPS ekranı:", metin()[:260].replace("\n", " | "))
+print("çevrimdışı kayıt:", b.execute_async_script("const r=arguments[0];Promise.race([navigator.serviceWorker.ready,new Promise(x=>setTimeout(x,15000))]).then(async()=>r(await Promise.all((await caches.keys()).map(async k=>[k,(await(await caches.open(k)).keys()).length]))))"))
+b.quit(); print("SORUN:" if hata else "BAŞARILI", *hata, sep="\n"); sys.exit(bool(hata))

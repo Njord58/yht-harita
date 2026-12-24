@@ -1,0 +1,21 @@
+# Yayındaki web sürümünü sanal iPhone'da, Safari ile dener.
+name: iPhone Safari denemesi
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['tools/uygulama/iphone.py', '.github/workflows/iphone.yml']
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo safaridriver --enable
+      - run: python3 -m venv /tmp/v && /tmp/v/bin/pip -q install selenium
+      - run: /tmp/v/bin/python -u tools/uygulama/iphone.py https://njord58.github.io/yht-harita/uygulama/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone-ekranlar, path: '*.png', if-no-files-found: ignore }
