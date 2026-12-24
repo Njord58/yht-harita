@@ -13,7 +13,7 @@ Kod `mobil/` klasöründe. Her parçanın tek işi var:
 
 - Hatlar: `data/hatlar` (kendi çizimimiz). `tools/uygulama/veri.py` bunları 67 kB'lık `hat.json` dosyasına çevirir.
 - Marmara–Sapanca kıyısı: Sentinel-2 su sınıfı (`tools/uygulama/kiyi.py`). Ülke, il, göl, nehir ve konvansiyonel hatlar: Natural Earth (kamu malı).
-- Durak yerleri uydu görüntüsündeki peron ve gar binalarından okundu. Bakırköy, Söğütlüçeşme, Bostancı ve Gebze'de bina seçilemedi; bunlar kodda `tahmini` işaretli.
+- Durak yerleri uydu görüntüsündeki peron ve gar binalarından okundu. Sonradan hepsi yeniden denetlendi: `04-durak-yerleri.md`.
 
 ## Hız sınırları nereden geliyor?
 
