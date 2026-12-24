@@ -1,0 +1,11 @@
+import type { LineData } from '../core/geo.ts';
+import altlik from './altlik.json';
+import hat from './hat.json';
+
+export const LINES = hat as unknown as Record<string, LineData>;
+export type Base = {
+  turkiye: number[][][]; komsu: number[][][]; gol: number[][][];
+  il: number[][]; nehir: number[][]; ray: number[][];
+  yer: [string, number, number, number, number][]; // ad, boylam, enlem, sıra, nüfus
+};
+export const BASE = altlik as unknown as Base;

@@ -1,0 +1,35 @@
+// Duraklara varış tahmini: profil süresi + duruşlar + bugünkü tempo.
+import type { Stop } from './geo.ts';
+import type { Profile } from './speedProfile.ts';
+import type { TrackerState } from './tracker.ts';
+
+export type Eta = { stop: number; /** varış, saniye */ t: number; /** ± saniye */ err: number; here: boolean };
+
+const REACH = 40000; // bugünkü temponun etkisi bu mesafede söner (m)
+
+export function estimate(st: TrackerState, stops: Stop[], profile: Profile): Eta[] {
+  if (st.s === null) return [];
+  const out: Eta[] = [], now = st.tick, last = stops.length - 1;
+  let i = st.next, s = st.s, t = now, far = 0;
+  if (st.dwell > 0 || (st.v < 1 && Math.abs(stops[i].s - s) < 150)) {
+    out.push({ stop: i, t, err: 0, here: true });
+    if (i === last) return out;
+    t += st.dwell > 0 ? st.dwell : 15;
+    s = stops[i].s; i++;
+  } else {
+    // Olağandan yavaşsak yeniden hızlanmanın bedeli (0,35 m/s² ortalama ivme varsayımı)
+    const u = profile.speedAt(s), gap = u - st.v;
+    if (gap > 3) t += (gap * gap) / (2 * 0.35 * u);
+  }
+  const blur = st.sigma / Math.max(5, profile.speedAt(st.s));
+  for (; i <= last; i++) {
+    for (const goal = stops[i].s; s < goal;) {
+      const e = Math.min(goal, s + 1000), k = 1 + (st.k - 1) * Math.exp(-far / REACH);
+      t += (profile.timeAt(e) - profile.timeAt(s)) / k;
+      far += e - s; s = e;
+    }
+    out.push({ stop: i, t, err: 20 + 0.06 * (t - now) + blur, here: false });
+    t += stops[i].dwell;
+  }
+  return out;
+}

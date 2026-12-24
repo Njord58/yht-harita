@@ -1,0 +1,23 @@
+# Demiryolu (mobil uygulama)
+
+Expo SDK 58, React Native, TypeScript, Skia. Node 22.18 veya üstü gerekir.
+
+```bash
+npm install
+```
+
+```bash
+npx expo start
+```
+
+Çıkan karekodu telefondaki Expo Go ile okut. Tarayıcıda denemek için önce `npm run web:derle`, sonra `npx expo start --web`.
+
+| Komut | İş |
+|---|---|
+| `npm test` | Çekirdek testleri |
+| `npm run tip` | Tip denetimi |
+| `npm run web:derle` | `dist/` içine web çıktısı |
+
+`src/data/hat.json` ve `altlik.json` elle düzenlenmez; `tools/uygulama/veri.py` üretir. Durak yerleri `src/data/duraklar.ts`, geçici hız kısıtları `src/data/kisitlar.ts` içindedir.
+
+Yazı tipi Barlow (SIL Open Font License, lisans metni `node_modules/@expo-google-fonts/barlow/LICENSE_FONT`).

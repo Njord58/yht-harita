@@ -187,7 +187,7 @@ Her hatta `durum`, `kaynak` ve `son doğrulama tarihi` alanı bulunur. Aramada �
 
 ### Görünüm
 
-Koyu zemin, ince il sınırları, sakin su rengi; YHT kalın ve parlak, konvansiyonel ince ve soluk, tünel kesikli, inşaat noktalı. Yakınlaştıkça önce büyük garlar, sonra ara duraklar, sonra ilçe adları çıkar. Karo yok, internet yok. Çizim için ilk tercih Skia; olmazsa SVG. Karar ilk aşamadaki performans denemesiyle verilir.
+Koyu zemin, ince il sınırları, sakin su rengi; YHT kalın ve parlak, konvansiyonel ince ve soluk, tünel içi boş çizgi, inşaat noktalı. Yakınlaştıkça önce büyük garlar, sonra ara duraklar, sonra ilçe adları çıkar. Karo yok, internet yok. Çizim için ilk tercih Skia; olmazsa SVG. Karar ilk aşamadaki performans denemesiyle verilir.
 
 ## 5. Varış tahmini
 
@@ -223,7 +223,7 @@ Gerçek hız profille karşılaştırılır; tren sürekli %8 yavaşsa kalan sü
 ## 6. Mimari
 
 ```
-src/
+mobil/src/
   core/      saf TypeScript: geo, tracker, speedProfile, eta   (arayüz bilmez, test edilir)
   sources/   GpsSource, SimulatedSource, ReplaySource, GlitchInjector
   data/      hatlar, duraklar, trenler, kısıtlar, altlık harita
@@ -271,9 +271,9 @@ Hedefler başlangıç değeridir; ilk ölçümden sonra gerekçesiyle güncellen
 
 | Aşama | İş | Bitti sayılması için |
 |---|---|---|
-| 1. hafta başı | Expo iskeleti, `core/`, simülasyon, Skia denemesi | Testler geçiyor, sahte tren telefonda hareket ediyor |
+| 1. hafta başı | Expo iskeleti, `core/`, simülasyon, Skia denemesi | Testler geçiyor, sahte tren telefonda hareket ediyor. **Kod tamam, tarayıcıda denendi; gerçek telefonda henüz denenmedi** |
 | 1. hafta sonu | Tıklama aracı, Bilecik–Arifiye pilotu (en tünelli kesim) — **tamamlandı** | Açık hatta %95 ≤ 30 m (sonuç: %99,1; ardından Eskişehir–Bilecik %97,7 ve Arifiye–Pendik %99,6) |
-| 2. hafta | Kalan A hatları (**tamamlandı**), altlık harita, hız profili ve ETA, Helsinki raporu | Bölüm 7 tablosu dolu |
+| 2. hafta | Kalan A hatları (**tamamlandı**), altlık harita (**tamamlandı**), hız profili ve ETA (**ilk sürüm hazır**, `docs/notlar/01-iskelet.md`), Helsinki raporu | Bölüm 7 tablosu dolu |
 | 3. hafta başı | B ve C hatları, ekranlar, yolculuk kaydı | Uçak modunda baştan sona demo |
 | 3. hafta sonu | Gerçek yolculuk ayarı, rapor, sunum | Prova yapıldı |
 

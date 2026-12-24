@@ -1,0 +1,55 @@
+// Sefer güzergâhları: hangi hat parçalarından geçer, nerede durur. Dönüş yönü reverseService ile üretilir.
+import { buildRoute, pointAt, project, type LineData, type Route, type Segment, type Stop } from '../core/geo.ts';
+import type { Restriction } from '../core/speedProfile.ts';
+import { STATION } from './duraklar.ts';
+import { RESTRICTIONS } from './kisitlar.ts';
+
+export type Service = { id: string; ad: string; stops: string[]; segments: Segment[]; trains: string[] };
+
+const E = 1e9; // hattın sonu
+const seg = (line: string, from: number, to: number): Segment => ({ line, from, to });
+
+// Ortak parçalar
+const IST_ESK = [seg('pendik-halkali', E, 0), seg('arifiye-pendik', E, 0), seg('bilecik-arifiye', E, 0), seg('eskisehir-bilecik', E, 0)];
+const ANK_KON = [seg('eskisehir-ankara', E, 148580), seg('polatli-konya', 0, E)];
+const ESK_KON = [seg('eskisehir-ankara', 0, 143330), seg('polatli-ucgeni', 0, E), seg('polatli-konya', 4550, E)];
+const ANK_SIV = [seg('ankara-akdagmadeni', 0, E), seg('akdagmadeni-sivas', 0, E)];
+const IST_DUR = ['halkali', 'bakirkoy', 'sogutlucesme', 'bostanci', 'pendik', 'gebze', 'izmit', 'arifiye', 'bilecik', 'bozuyuk', 'eskisehir'];
+const SIV_DUR = ['elmadag', 'kirikkale', 'yerkoy', 'yozgat', 'sorgun', 'akdagmadeni', 'yildizeli', 'sivas'];
+const YHT = ['ht80000', 'ht65000'];
+
+export const SERVICES: Service[] = [
+  { id: 'ank-ist', ad: 'İstanbul – Ankara', stops: [...IST_DUR, 'polatli', 'eryaman', 'ankara'], segments: [...IST_ESK, seg('eskisehir-ankara', 0, E)], trains: YHT },
+  { id: 'ank-esk', ad: 'Ankara – Eskişehir', stops: ['ankara', 'eryaman', 'polatli', 'eskisehir'], segments: [seg('eskisehir-ankara', E, 0)], trains: YHT },
+  { id: 'ank-kon', ad: 'Ankara – Konya', stops: ['ankara', 'eryaman', 'polatli', 'selcuklu', 'konya'], segments: ANK_KON, trains: YHT },
+  { id: 'ank-kar', ad: 'Ankara – Karaman', stops: ['ankara', 'eryaman', 'polatli', 'selcuklu', 'konya', 'karaman'], segments: [...ANK_KON, seg('konya-karaman', 0, E)], trains: YHT },
+  { id: 'ank-siv', ad: 'Ankara – Sivas', stops: ['ankara', ...SIV_DUR], segments: ANK_SIV, trains: YHT },
+  { id: 'ist-kon', ad: 'İstanbul – Konya', stops: [...IST_DUR, 'selcuklu', 'konya'], segments: [...IST_ESK, ...ESK_KON], trains: YHT },
+  { id: 'ist-kar', ad: 'İstanbul – Karaman', stops: [...IST_DUR, 'selcuklu', 'konya', 'karaman'], segments: [...IST_ESK, ...ESK_KON, seg('konya-karaman', 0, E)], trains: YHT },
+  { id: 'ist-siv', ad: 'İstanbul – Sivas', stops: [...IST_DUR, 'polatli', 'eryaman', 'ankara', ...SIV_DUR], segments: [...IST_ESK, seg('eskisehir-ankara', 0, E), ...ANK_SIV], trains: YHT },
+  { id: 'cer-kap', ad: 'Çerkezköy – Kapıkule', stops: ['cerkezkoy', 'buyukkaristiran', 'luleburgaz', 'babaeski', 'edirne', 'kapikule'], segments: [seg('cerkezkoy-kapikule', 0, E)], trains: ['bolgesel'] },
+];
+
+export function reverseService(s: Service): Service {
+  return { ...s, ad: s.ad.split(' – ').reverse().join(' – '), stops: [...s.stops].reverse(), segments: [...s.segments].reverse().map(g => ({ ...g, from: g.to, to: g.from })) };
+}
+
+export type OpenService = { route: Route; stops: Stop[]; restrictions: Restriction[] };
+
+/** Seferi hazırlar. only verilirse yalnız o duraklarda durulur (ekspres seferler). */
+export function openService(lines: Record<string, LineData>, svc: Service, only?: string[]): OpenService {
+  const route = buildRoute(lines, svc.segments);
+  const at = (line: string, m: number) => {
+    const [lon, lat] = pointAt(buildRoute(lines, [seg(line, 0, E)]), m);
+    return project(route, lon, lat).s;
+  };
+  const stops = svc.stops.filter(id => !only || only.includes(id)).map(id => {
+    const st = STATION[id];
+    return { id, ad: st.ad, s: at(st.line, st.m), dwell: st.dwell };
+  });
+  const restrictions = RESTRICTIONS.filter(q => svc.segments.some(g => g.line === q.line)).map(q => {
+    const a = at(q.line, q.from), b = at(q.line, q.to);
+    return { from: Math.min(a, b), to: Math.max(a, b), kmh: q.kmh };
+  });
+  return { route, stops, restrictions };
+}
