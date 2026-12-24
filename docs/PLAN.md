@@ -64,8 +64,8 @@ Altı bölgenin uydu görüntüsüne bakıldı ve koridor, Overture'daki OSM kay
 
 | Kesim | Uzunluk | Tünel | Uydudan görünürlük |
 |---|---|---|---|
-| Eskişehir–Bozüyük | 46 km | yok | Açık arazide belirgin |
-| Bozüyük–Bilecik | 32 km | 3 tünel, 6,8 km | Zor: kıvrımlı, karayoluyla karışıyor |
+| Eskişehir–Bozüyük | 46 km | yok (yanlış; aşağıdaki düzeltmeye bak) | Açık arazide belirgin |
+| Bozüyük–Bilecik | 32 km | 3 tünel, 6,8 km (yanlış; aşağıdaki düzeltmeye bak) | Zor: kıvrımlı, karayoluyla karışıyor |
 | Bilecik–Arifiye | 86 km | 19 tünel, 29,8 km (en uzunu 4,1 km) | Tünel ağızları ve aradaki açık kesimler seçiliyor |
 | Arifiye–İzmit | 40 km | 1 kısa | Otoyol ve gölle yan yana, dikkat ister |
 | İzmit–Gebze | 47 km | 8 kısa, 2,4 km | Kıyıda seçiliyor, şehirde zor |
@@ -109,6 +109,24 @@ Bu bir benzetimdir; gerçek tıklama, rayın görülemediği yerlerde daha köt�
 - **Üç uzun tünelde çizgi raydan uzak:** Osmaneli kuzeyi (4,8 km) medyan 135 m, Geyve çıkışı (4,7 km) 138 m, Doğançay kuzeyi (4,2 km) 47 m. Tünelin içi uydudan görülemez. Hat boyunca mesafe (ETA'nın kullandığı) az etkilenir: toplam uzunluk farkı 85,3'e karşı 85,7 km. Düzeltme yolu gerçek yolculuk kaydıdır; tünelde GPS olmadığından o da yalnızca ağızları kesinleştirir.
 - Referans da hatasız sayılmaz; ölçülen, iki çizginin birbirine uzaklığıdır.
 - Çizimi yapan, referansın kaba bir resmini daha önce görmüştü; koordinatlar görüntüden okundu ama ölçüm tam kör değildir.
+
+### İkinci kesim: Eskişehir–Bilecik (24 Aralık 2026)
+
+206 noktayla çizildi, pilotun ilk noktasına birebir bağlanıyor. Uzunluk 75,0 km, 10 tünel.
+
+| | Uzunluk | Medyan sapma | %95 | ≤ 30 m |
+|---|---|---|---|---|
+| Açık hat, çizimden referansa | 55,8 km | 9 m | 23 m | %97,7 |
+| Açık hat, referanstan çizime | 55,2 km | 9 m | 21 m | %98,8 |
+| Tünel, çizimden referansa | 19,3 km | 23 m | 190 m | %56 |
+
+**Açık hatta kabul ölçütü geçildi.** Çizimden referansa 30 m'yi aşan yerlerin çoğu iki uçta: referans hat bizim çizgimizden yaklaşık 300 m içeride başlayıp bitiyor. İki uçtan 400 m çıkarılınca oran %98,7, en büyük sapma 36 m.
+
+- **Önceki tablo düzeltmesi.** Yukarıdaki "Eskişehir–Bozüyük tünelsiz" ve "Bozüyük–Bilecik 3 tünel" satırları en kısa yol hesabından geliyordu ve büyük ölçüde eski hattı izlemişti. YHT hattında İnönü–Bozüyük arasında yaklaşık 4,2 km, Bozüyük çıkışında 3,3 km tünel var.
+- **Hangi hat kullanılıyor?** Bu vadide eski hat, yeni hat ve yapımı süren T26 yan yana; görüntü hangisinde tren işlediğini söylemez. Seçim bakanlığın T26 açıklamasına ve referanstaki "yapımda" etiketine dayanıyor. Koordinatlar görüntüden okundu.
+- **T26 atlaması.** Çizimde trenler yeni hattan ayrılıp T26'nın kuzey ağzında geri dönüyor; bu parça 11,2 km. Bakanlık "yaklaşık 9,2 km konvansiyonel hat" diyor. Fark, bağlantı tünellerinin sayılıp sayılmamasından gelebilir; doğrulanmadı. T26 açılınca bu parça yeniden çizilecek.
+- **Atlamadaki iki tünel en zayıf yer:** medyan 107 m ve 97 m, en çok 280 m sapma.
+- Ölçüm tam kör değil: hattı seçerken referansın bazı noktalara uzaklığına önceden bakıldı. Çizgi bu bilgiyle kaydırılmadı.
 
 Yöntemi asıl kurtaran, hattı düzleştirip gösteren **şerit görünümü** oldu: ilk noktalar yer yer 30 m kaymıştı, bir tur düzeltmeyle bu sapmalar giderildi. Araç ve kullanım: `tools/cizim/README.md`.
 
@@ -207,7 +225,7 @@ Hedefler başlangıç değeridir; ilk ölçümden sonra gerekçesiyle güncellen
 | Aşama | İş | Bitti sayılması için |
 |---|---|---|
 | 1. hafta başı | Expo iskeleti, `core/`, simülasyon, Skia denemesi | Testler geçiyor, sahte tren telefonda hareket ediyor |
-| 1. hafta sonu | Tıklama aracı, Bilecik–Arifiye pilotu (en tünelli kesim) — **tamamlandı** | Açık hatta %95 ≤ 30 m (sonuç: %99,1) |
+| 1. hafta sonu | Tıklama aracı, Bilecik–Arifiye pilotu (en tünelli kesim) — **tamamlandı** | Açık hatta %95 ≤ 30 m (sonuç: %99,1; ardından Eskişehir–Bilecik de çizildi: %97,7) |
 | 2. hafta | Kalan A hatları, altlık harita, hız profili ve ETA, Helsinki raporu | Bölüm 7 tablosu dolu |
 | 3. hafta başı | B ve C hatları, ekranlar, yolculuk kaydı | Uçak modunda baştan sona demo |
 | 3. hafta sonu | Gerçek yolculuk ayarı, rapor, sunum | Prova yapıldı |

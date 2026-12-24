@@ -232,7 +232,7 @@ $("ekle").onclick=()=>{eklemede=!eklemede;$("ekle").setAttribute("aria-pressed",
 $("yrd").onclick=()=>{$("yardim").hidden=!$("yardim").hidden;};
 $("indir").onclick=()=>{
   const d={...ust,son_dogrulama:new Date().toISOString().slice(0,10),noktalar:N}, a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:"application/json"})); a.download=ust.ad.toLocaleLowerCase("tr").replace(/[^a-z0-9çğıöşü]+/g,"-")+".noktalar.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:"application/json"})); a.download=ust.ad.toLocaleLowerCase("tr").replace(/[çğıöşü]/g,c=>"cgiosu"["çğıöşü".indexOf(c)]).replace(/[^a-z0-9]+/g,"-")+".noktalar.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };
 $("yukle").onclick=()=>$("dosya").click();
 $("dosya").onchange=async e=>{

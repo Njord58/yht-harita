@@ -2,7 +2,7 @@
 
 Demiryolunu Sentinel-2 uydu görüntüsünden elle çizer. Çıktı bizim verimizdir; başka bir haritadan çizgi, tünel ya da hız kopyalanmaz.
 
-`bilecik-arifiye.html` tek başına açılır; kurulum ve internet gerekmez. İçinde pilot kesimin görüntüsü ve ilk çizimi vardır. Değişiklikler tarayıcıda saklanır, **Kaydet** ile JSON iner.
+`bilecik-arifiye.html` ve `eskisehir-bilecik.html` tek başına açılır; kurulum ve internet gerekmez. Her birinde o kesimin görüntüsü ve çizimi vardır. Değişiklikler tarayıcıda saklanır, **Kaydet** ile JSON iner.
 
 - Noktayı sürükle, ya da alttaki düzleştirilmiş şeritte rayın üstüne dokun.
 - **Nokta ekle** açıkken dokunuş araya veya uca nokta koyar.
