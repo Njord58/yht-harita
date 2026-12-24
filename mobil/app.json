@@ -31,17 +31,9 @@
     "plugins": [
       "expo-font",
       [
-        "expo-notifications",
-        {
-          "color": "#FFB43C",
-          "defaultChannel": "yolculuk"
-        }
-      ],
-      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Trenin hat üzerindeki yerini ve varış süresini göstermek için konumun kullanılır. Konum telefondan dışarı gönderilmez.",
-          "isIosBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }
       ]

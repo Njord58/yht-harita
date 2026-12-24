@@ -6,5 +6,7 @@ export interface Source {
   start(onFix: (f: Fix) => void, onError?: (message: string) => void): void;
   /** Arayüz döngüsünden çağrılır; benzetim ve kayıt kaynakları ölçümleri burada üretir. */
   poll(): void;
+  /** Kilit ekranındaki bildirimi yeniler (yalnız telefonda). */
+  notice?(title: string, body: string): void;
   stop(): void;
 }

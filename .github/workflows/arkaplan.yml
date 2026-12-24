@@ -2,9 +2,7 @@
 name: Arka plan denemesi
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows: [Android APK]
-    types: [completed]
+  workflow_call: # Android APK derlemesi bitince çağırır
   push:
     branches: ['claude/**']
     paths: ['tools/uygulama/emulator.py', '.github/workflows/arkaplan.yml']
@@ -14,7 +12,6 @@ permissions:
 jobs:
   arkaplan:
     # Ekran kapalıyken takip ve kaydın sürdüğünü emülatörde dener
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

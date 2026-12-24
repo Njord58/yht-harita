@@ -3,7 +3,6 @@ import type { SkPath } from '@shopify/react-native-skia';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
-import { clearNotice, prepareNotice, showNotice } from './bildirim';
 import { estimate, type Eta } from './core/eta';
 import { inTunnel, pointAt } from './core/geo';
 import { buildProfile } from './core/speedProfile';
@@ -76,14 +75,13 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
         shownEtas.push([Math.round(now), Math.round(s), st.mode, Math.round(st.k * 1000) / 1000, etas.filter(e => !e.here).map(e => [stops[e.stop].id, Math.round(e.t), Math.round(e.err)])]);
       }
       const e = etas.find(q => !q.here);
-      if (config.source === 'gps' && (now - lastNotice >= 60 || (e?.stop ?? -1) !== noticeStop)) {
+      if (source.notice && (now - lastNotice >= 60 || (e?.stop ?? -1) !== noticeStop)) {
         lastNotice = now; noticeStop = e?.stop ?? -1;
-        if (e) showNotice(`${stops[e.stop].ad}, varış ${clock(e.t)}`, `${span(e.t - now)}, ${((stops[e.stop].s - s) / 1000).toFixed(0)} km kaldı`);
-        else showNotice('Yolculuk bitti', `${stops[stops.length - 1].ad} durağındasın. Kaydı kapatmayı unutma.`);
+        if (e) source.notice(`${stops[e.stop].ad}, varış ${clock(e.t)}`, `${span(e.t - now)}, ${((stops[e.stop].s - s) / 1000).toFixed(0)} km kaldı`);
+        else source.notice('Yolculuk bitti', `${stops[stops.length - 1].ad} durağındasın. Kaydı kapatmayı unutma.`);
       }
       return etas;
     };
-    if (config.source === 'gps') prepareNotice();
 
     source.start(f => {
       // Hat üstünde hiç görülmediyse kaydedilmez: evde açılan ekran kayıt üretmesin
@@ -121,7 +119,7 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
       }
     };
     raf = requestAnimationFrame(frame);
-    return () => { flush(); hidden.remove(); alive = false; if (config.source === 'gps') clearNotice(); cancelAnimationFrame(raf); source.stop(); };
+    return () => { flush(); hidden.remove(); alive = false; cancelAnimationFrame(raf); source.stop(); };
   }, [trip, config, train, done]);
 
   /** Önümüzdeki yavaşlama nedeni. */

@@ -36,3 +36,10 @@ jobs:
           path: mobil/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
+
+  dene:
+    needs: derle
+    uses: ./.github/workflows/arkaplan.yml
+    permissions:
+      contents: read
+      actions: read

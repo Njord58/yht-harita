@@ -62,7 +62,7 @@ threading.Thread(target=besle, daemon=True).start()
 adb("shell", "monkey", "-p", PAKET, "-c", "android.intent.category.LAUNCHER", "1")
 bas("Ankara – Eskişehir", 90); bas("GPS ile başla"); time.sleep(25); resim("1-acik")
 ilk = bildirim(); print("ekran açıkken bildirim:", ilk)
-adb("shell", "input", "keyevent", "KEYCODE_SLEEP"); print("ekran kapandı, konum no", sira[0])
+adb("shell", "dumpsys", "battery", "unplug"); adb("shell", "input", "keyevent", "KEYCODE_SLEEP"); print("ekran kapandı, konum no", sira[0])
 gorulen = []
 for i in range(7):
     time.sleep(30); b = bildirim(); gorulen.append(tuple(b)); print(f"{(i + 1) * 30} sn kapalı:", b, "uyanık:", "Awake" in adb("shell", "dumpsys", "power").split("mWakefulness=")[1][:8])
@@ -70,7 +70,7 @@ adb("shell", "input", "keyevent", "KEYCODE_WAKEUP"); adb("shell", "wm", "dismiss
 bas("Durak listesini aç"); bas("Yolculuğu bitir"); time.sleep(2); dur[0] = True
 for _ in range(6): adb("shell", "input", "swipe", "500", "2000", "500", "1300", "200")
 time.sleep(2); resim("3-kayit"); u = ekran(); m = re.search(r"(\d+) ölçüm", u)
-print("kayıt:", m and m[0]); servis = "LocationTaskService" in adb("shell", "dumpsys", "activity", "services", PAKET); print("yolculuk bitince servis:", "hâlâ açık" if servis else "kapandı")
+print("kayıt:", m and m[0]); servis = "LocationForegroundService" in adb("shell", "dumpsys", "activity", "services", PAKET); print("yolculuk bitince servis:", "hâlâ açık" if servis else "kapandı")
 farkli = len(set(gorulen)); print("ekran kapalıyken farklı bildirim:", farkli)
-if farkli < 3 or not m or int(m[1]) < 170 or servis: sys.exit("BAŞARISIZ")
+if farkli < 3 or not m or int(m[1]) < 170 or servis: teshis(); sys.exit("BAŞARISIZ")
 print("BAŞARILI")

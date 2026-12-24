@@ -1,61 +1,43 @@
-import * as Location from 'expo-location';
-import * as TaskManager from 'expo-task-manager';
+import { Location, LocationProfile, type Position, type PositionWatchHandle } from 'expo-location/next';
+import { Platform } from 'react-native';
 import type { Fix } from '../core/tracker.ts';
 import type { Source } from './types.ts';
 
-// Telefonun GPS'i. Ekran kapalıyken ve başka uygulamadayken de sürer: Android'de kalıcı bildirimli servis,
-// iPhone'da konum göstergesi ile. Yolculuk bitince ya da uygulama kapatılınca durur.
-const TASK = 'yolculuk-konumu';
+// Telefonun GPS'i. Android'de kalıcı bildirimli bir servis açılır; böylece ekran kapalıyken ve başka
+// uygulamadayken de ölçüm gelir. expo-location'ın eski görev yolu (startLocationUpdatesAsync) kullanılmıyor:
+// ölçümleri sistemin iş kuyruğundan geçiriyor ve ekran kapanınca kuyruk bekletiliyor.
+const ANDROID = Platform.OS === 'android';
+const toFix = (p: Position): Fix => ({ t: p.timestamp / 1000, lon: p.coordinates.longitude, lat: p.coordinates.latitude, v: p.speed === null || p.speed < 0 ? null : p.speed, acc: p.horizontalAccuracy ?? undefined });
 
-/** Görev uygulama dosyası yüklenirken tanımlanmalı; ölçümü o an açık olan yolculuğa verir. */
-let listener: ((f: Fix) => void) | null = null;
-const toFix = (l: Location.LocationObject): Fix => {
-  const v = l.coords.speed;
-  return { t: l.timestamp / 1000, lon: l.coords.longitude, lat: l.coords.latitude, v: v === null || v < 0 ? null : v, acc: l.coords.accuracy ?? undefined };
-};
-TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ data, error }) => {
-  if (error) return;
-  // Yolculuk yoksa (sistem uygulamayı kendi başına uyandırdıysa) GPS'i açık bırakma
-  if (!listener) { await stopTask(); return; }
-  for (const l of [...data.locations].sort((a, b) => a.timestamp - b.timestamp)) listener(toFix(l));
-});
-async function stopTask() {
-  if (await Location.hasStartedLocationUpdatesAsync(TASK).catch(() => false)) await Location.stopLocationUpdatesAsync(TASK).catch(() => {});
-}
-// Başlatma ve durdurma sıraya girer; yoksa eski yolculuğun kapanışı yenisini durdurabilir
+// Servis işleri sıraya girer; yoksa eski yolculuğun kapanışı yenisini durdurabilir
 let queue: Promise<unknown> = Promise.resolve();
 const enqueue = (f: () => Promise<void>) => { queue = queue.then(f, f); return queue; };
+const session = (notificationTitle: string, notificationBody: string) => Location.ensureBackgroundSessionStarted({ notificationTitle, notificationBody, stopOnTaskRemoved: true });
+// Uygulama yolculuk sürerken kapatıldıysa servis ayarı saklı kalır ve açılışta yeniden başlar; temizle
+if (ANDROID) enqueue(() => Location.stopBackgroundSession()).catch(() => {});
 
 export function createGpsSource(): Source {
-  let sub: Location.LocationSubscription | null = null, stopped = false, mine: ((f: Fix) => void) | null = null;
+  let watch: PositionWatchHandle | null = null, stopped = false, running = false;
   return {
     now: () => Date.now() / 1000,
     start(onFix, onError) {
       enqueue(async () => {
         if (stopped) return;
-        const p = await Location.requestForegroundPermissionsAsync();
-        if (stopped) return;
-        if (!p.granted) { onError?.('Konum izni verilmedi. Telefon ayarlarından bu uygulamaya konum izni ver.'); return; }
-        const options = { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 };
-        listener = mine = onFix;
-        try {
-          await Location.startLocationUpdatesAsync(TASK, {
-            ...options, deferredUpdatesInterval: 3000, pausesUpdatesAutomatically: false, showsBackgroundLocationIndicator: true,
-            activityType: Location.ActivityType.OtherNavigation,
-            foregroundService: { notificationTitle: 'Yolculuk sürüyor', notificationBody: 'Trenin yeri izleniyor ve kaydediliyor.', notificationColor: '#FFB43C', killServiceOnDestroy: true },
-          });
-        } catch {
-          // Arka plan servisi yoksa (Expo Go gibi) yalnız uygulama açıkken izlenir
-          const s = await Location.watchPositionAsync(options, l => onFix(toFix(l)), r => onError?.(`Konum alınamıyor: ${r}`));
-          if (stopped) s.remove(); else sub = s;
+        if (!(await Location.requestForegroundPermissions()).granted) { onError?.('Konum izni verilmedi. Telefon ayarlarından bu uygulamaya konum izni ver.'); return; }
+        if (ANDROID) {
+          await Location.requestNotificationPermissions().catch(() => {}); // verilmezse yolculuk yine sürer, bildirim görünmez
+          if (stopped) return;
+          await session('Yolculuk sürüyor', 'Konum bekleniyor.').then(() => { running = true; }, () => onError?.('Arka plan izlemesi açılamadı. Bu yolculukta ekranı açık tut.'));
         }
+        if (stopped) return;
+        watch = Location.watchPosition({ profile: LocationProfile.AUTOMOTIVE_NAVIGATION, onPosition: p => { if (!stopped) onFix(toFix(p)); }, onError: e => onError?.(`Konum alınamıyor: ${e.message}`) });
       }).catch(() => onError?.('Konum alınamıyor. Telefonun konum servisi açık mı?'));
     },
     poll() {},
+    notice(title, body) { enqueue(async () => { if (running && !stopped) await session(title, body); }).catch(() => {}); },
     stop() {
-      stopped = true; sub?.remove(); sub = null;
-      if (listener === mine) listener = null;
-      enqueue(async () => { if (!listener) await stopTask(); }).catch(() => {});
+      stopped = true;
+      enqueue(async () => { watch?.dispose(); watch = null; if (running) await Location.stopBackgroundSession(); }).catch(() => {});
     },
   };
 }
