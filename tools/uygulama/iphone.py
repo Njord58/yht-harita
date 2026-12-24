@@ -1,17 +1,30 @@
 """Sanal iPhone'da Safari denemesi (macOS): python3 iphone.py https://…/uygulama/  (selenium ister)"""
-import json, subprocess, sys, time
+import json, subprocess, sys, time, urllib.request
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.safari.options import Options
 
 URL = sys.argv[1]
 sim = lambda *a: subprocess.run(["xcrun", "simctl", *a], capture_output=True, text=True, timeout=300)
-aygit = [(r, d) for r, l in json.loads(sim("list", "devices", "available", "-j").stdout)["devices"].items() if "iOS" in r for d in l if d["name"].startswith("iPhone")]
+aygit = [(r, d) for r, l in json.loads(sim("list", "devices", "available", "-j").stdout)["devices"].items() if "iOS" in r for d in l if d["name"].startswith("iPhone 1")]
 r, d = sorted(aygit, key=lambda x: [int(n) for n in x[0].split("iOS-")[1].split("-")])[-1]
 print("aygıt:", d["name"], r.split(".")[-1]); U = d["udid"]
 sim("boot", U); sim("bootstatus", U, "-b"); sim("privacy", U, "grant", "location", "com.apple.mobilesafari")
 o = Options(); o.set_capability("platformName", "iOS"); o.set_capability("safari:useSimulator", True); o.set_capability("safari:deviceUDID", U)
-b = webdriver.Safari(options=o); b.set_page_load_timeout(90); hata = []
+surucu = subprocess.Popen(["safaridriver", "-p", "4445"])  # ilk açılışı dakikalar sürebiliyor
+for i in range(90):
+    try: print("sürücü hazır:", i * 2, "sn", urllib.request.urlopen("http://localhost:4445/status", timeout=5).read()[:200]); break
+    except Exception as x:
+        if surucu.poll() is not None: sys.exit(f"safaridriver kapandı: {surucu.returncode}")
+        if i == 89: sys.exit(f"safaridriver yanıt vermiyor: {x}")
+        time.sleep(2)
+for i in range(3):
+    try: b = webdriver.Remote("http://localhost:4445", options=o); break
+    except Exception as x:
+        print("oturum açılamadı:", str(x)[:400])
+        if i == 2: surucu.kill(); sys.exit(1)
+        time.sleep(15)
+b.set_page_load_timeout(90); hata = []
 resim = lambda n: (sim("io", U, "screenshot", f"iphone-{n}.png"), b.save_screenshot(f"iphone-{n}-sayfa.png"))
 metin = lambda: b.execute_script("return document.body.innerText")
 
@@ -45,4 +58,4 @@ try: b.switch_to.alert.accept()
 except Exception as e: print("izin penceresi WebDriver'a görünmedi")
 time.sleep(10); resim("6-gps"); print("GPS ekranı:", metin()[:260].replace("\n", " | "))
 print("çevrimdışı kayıt:", b.execute_async_script("const r=arguments[0];Promise.race([navigator.serviceWorker.ready,new Promise(x=>setTimeout(x,15000))]).then(async()=>r(await Promise.all((await caches.keys()).map(async k=>[k,(await(await caches.open(k)).keys()).length]))))"))
-b.quit(); print("SORUN:" if hata else "BAŞARILI", *hata, sep="\n"); sys.exit(bool(hata))
+b.quit(); surucu.kill(); print("SORUN:" if hata else "BAŞARILI", *hata, sep="\n"); sys.exit(bool(hata))
