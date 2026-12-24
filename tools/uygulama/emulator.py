@@ -23,14 +23,23 @@ def ekran():
 def resim(ad): open(f"{ad}.png", "wb").write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
 
 
+def teshis():
+    """Ekrandaki yazılar, öndeki pencere ve uygulamanın hataları; günlükten okunabilsin."""
+    x = subprocess.run(["adb", "shell", "uiautomator dump /sdcard/u.xml"], capture_output=True, text=True); print("dump:", (x.stdout + x.stderr).strip())
+    print("yazılar:", [v for v in re.findall(r'(?:text|content-desc)="([^"]+)"', ekran())][:60])
+    print("önde:", [l.strip() for l in adb("shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in l], "süreç:", adb("shell", "pidof", PAKET).strip())
+    g = adb("logcat", "-d", "-v", "brief", "-t", "4000").splitlines()
+    print(*[l[:300] for l in g if re.search(r"AndroidRuntime|ReactNative|FATAL|SoLoader|libc +\(.*Fatal|ExpoModules|TaskManager|LocationTask", l)][-60:], sep="\n")
+
+
 def bas(yazi, sure=60):
     son = time.time() + sure
     while time.time() < son:
-        m = re.search(r'(?:text|content-desc)="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % re.escape(yazi), ekran())
+        m = re.search(r'(?:text|content-desc)="%s(?:, [^"]*)?"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % re.escape(yazi), ekran())
         if m:
             a, b, c, d = map(int, m.groups()); adb("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2)); time.sleep(1); return
         adb("shell", "input", "swipe", "500", "1900", "500", "1500", "300") if time.time() > son - sure / 2 else time.sleep(1)
-    resim("dustu"); sys.exit(f"'{yazi}' bulunamadı")
+    resim("dustu"); teshis(); sys.exit(f"'{yazi}' bulunamadı")
 
 
 def bildirim():
