@@ -128,6 +128,28 @@ Bu bir benzetimdir; gerçek tıklama, rayın görülemediği yerlerde daha köt�
 - **Atlamadaki iki tünel en zayıf yer:** medyan 107 m ve 97 m, en çok 280 m sapma.
 - Ölçüm tam kör değil: hattı seçerken referansın bazı noktalara uzaklığına önceden bakıldı. Çizgi bu bilgiyle kaydırılmadı.
 
+### Üçüncü kesim: Arifiye–Pendik (24 Aralık 2026)
+
+417 noktayla çizildi, Bilecik–Arifiye'nin son noktasına bağlanıyor. Uzunluk 106,0 km, 7 tünel (2,4 km). Üç kesimle Eskişehir–Pendik tek parça: 266,3 km.
+
+| | Uzunluk | Medyan sapma | %95 | ≤ 30 m |
+|---|---|---|---|---|
+| Açık hat, çizimden referansa | 103,6 km | 6 m | 21 m | %99,6 (ilk çizim %98,6) |
+| Açık hat, referanstan çizime | 103,1 km | 6 m | 20 m | %99,6 (ilk çizim %98,9) |
+| Tünel, çizimden referansa | 2,5 km | 15 m | 35 m | %85 |
+
+**Açık hatta kabul ölçütü ilk çizimde de geçildi.** Ölçümden sonra iki yer görüntüye dönülüp düzeltildi; bakılacak yeri referans gösterdi:
+
+- **Tuzla'da yaklaşık 900 m sokağa kaymıştı** (en çok 163 m sapma). Demiryolu görüntüde seçiliyordu, oradan yeniden çizildi.
+- **İki kapalı geçiş açık sayılmıştı:** Sapanca Gölü'nün doğusu ve Osmangazi Köprüsü'nün altı. Görüntüde ray buralarda kayboluyor; tünel olarak işaretlendi.
+
+Kalanlar:
+
+- Referansta tünel görünen üç kısa yer (Hereke batısı 232 m, Dilovası 136 m, Tuzla doğusu 86 m) çizimde açık hat. Görüntüde belirtisi yok.
+- **Eskihisar kıyısında iki iz var.** 2017 ve 2018 görüntülerinde kısa tünelli hat zaten duruyor; kıyıdaki parlak şerit 2019'da beliriyor. YHT 2014'ten beri işlediği için tünelli hat çizildi. Şeridin ne olduğu doğrulanmadı.
+- Pendik ucu görüntüdeki istasyon alanına kondu; referans hat orada 64 m uzakta.
+- Referansın paralel hatlarından çizime yakın olanı seçildi; yan yana hatlarda ölçüm bu yüzden biraz iyimser olabilir.
+
 Yöntemi asıl kurtaran, hattı düzleştirip gösteren **şerit görünümü** oldu: ilk noktalar yer yer 30 m kaymıştı, bir tur düzeltmeyle bu sapmalar giderildi. Araç ve kullanım: `tools/cizim/README.md`.
 
 ### Hat kademeleri
@@ -225,7 +247,7 @@ Hedefler başlangıç değeridir; ilk ölçümden sonra gerekçesiyle güncellen
 | Aşama | İş | Bitti sayılması için |
 |---|---|---|
 | 1. hafta başı | Expo iskeleti, `core/`, simülasyon, Skia denemesi | Testler geçiyor, sahte tren telefonda hareket ediyor |
-| 1. hafta sonu | Tıklama aracı, Bilecik–Arifiye pilotu (en tünelli kesim) — **tamamlandı** | Açık hatta %95 ≤ 30 m (sonuç: %99,1; ardından Eskişehir–Bilecik de çizildi: %97,7) |
+| 1. hafta sonu | Tıklama aracı, Bilecik–Arifiye pilotu (en tünelli kesim) — **tamamlandı** | Açık hatta %95 ≤ 30 m (sonuç: %99,1; ardından Eskişehir–Bilecik %97,7 ve Arifiye–Pendik %99,6) |
 | 2. hafta | Kalan A hatları, altlık harita, hız profili ve ETA, Helsinki raporu | Bölüm 7 tablosu dolu |
 | 3. hafta başı | B ve C hatları, ekranlar, yolculuk kaydı | Uçak modunda baştan sona demo |
 | 3. hafta sonu | Gerçek yolculuk ayarı, rapor, sunum | Prova yapıldı |
