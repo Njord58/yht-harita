@@ -1,10 +1,10 @@
-# Yayındaki web sürümünü sanal iPhone'da, Safari ile dener.
+# Yayındaki web sürümünü sanal iPhone'da, Safari'de gerçek dokunuşlarla dener.
 name: iPhone Safari denemesi
 on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['tools/uygulama/iphone.py', '.github/workflows/iphone.yml']
+    paths: ['tools/uygulama/iphone/**', '.github/workflows/iphone.yml']
 permissions:
   contents: read
 jobs:
@@ -14,12 +14,29 @@ jobs:
       fail-fast: false
       matrix: { os: [macos-15, macos-15-intel] }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: sudo safaridriver --enable
-      - run: python3 -m venv /tmp/v && /tmp/v/bin/pip -q install selenium
-      - run: /tmp/v/bin/python -u tools/uygulama/iphone.py https://njord58.github.io/yht-harita/uygulama/
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: which xcodegen || brew install xcodegen
+      - name: Sanal iPhone'u aç, konumu Ankara–Eskişehir hattında yürüt
+        run: |
+          U=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]( Pro)? \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl list devices available | grep "$U"; echo "U=$U" >> "$GITHUB_ENV"
+          xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b | tail -1
+          xcrun simctl privacy "$U" grant location com.apple.mobilesafari || true
+          node --input-type=module -e "
+            const {open}=await import('$PWD/mobil/src/core/testkit.ts'),{pointAt}=await import('$PWD/mobil/src/core/geo.ts');const o=open('ank-esk');
+            console.log(Array.from({length:120},(_,i)=>{const [x,y]=pointAt(o.route,30000+i*1000);return y.toFixed(6)+','+x.toFixed(6)}).join(' '))" 2>/dev/null > yol.txt
+          xcrun simctl location "$U" start --speed=60 --interval=1 $(cat yol.txt)
+      - name: Dene
+        run: |
+          cd tools/uygulama/iphone && xcodegen -q
+          set -o pipefail
+          xcodebuild test -project Deneme.xcodeproj -scheme Deneme -destination "id=$U" -resultBundlePath /tmp/sonuc.xcresult 2>&1 | grep -E "SONUÇ|error:|Test Case|\*\* TEST|failed" 
+      - if: always()
+        run: mkdir -p resim && xcrun xcresulttool export attachments --path /tmp/sonuc.xcresult --output-path resim; ls resim
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "iphone-ekranlar-${{ matrix.os }}", path: '*.png', if-no-files-found: ignore }
+        with: { name: "iphone-ekranlar-${{ matrix.os }}", path: resim, if-no-files-found: ignore }
