@@ -152,13 +152,38 @@ Kalanlar:
 
 Yöntemi asıl kurtaran, hattı düzleştirip gösteren **şerit görünümü** oldu: ilk noktalar yer yer 30 m kaymıştı, bir tur düzeltmeyle bu sapmalar giderildi. Araç ve kullanım: `tools/cizim/README.md`.
 
+### Bütün hızlı tren hatları (24 Aralık 2026)
+
+İşletmedeki bütün hızlı tren güzergâhları çizildi: 11 dosya, toplam 1.443,7 km. Çerkezköy–Kapıkule dışında hepsi birbirine tam aynı noktada bağlanıyor. Genel görünüm: `docs/gorsel/yht-agi.png`.
+
+| Kesim | Uzunluk | Tünel | Açık hat ≤ 30 m, ilk çizim | Açık hat ≤ 30 m, düzeltilmiş | Tünel medyan / en çok sapma |
+|---|---|---|---|---|---|
+| Eskişehir–Ankara | 245,4 km | 1,4 km | %90,5 | %97,9 | 6 / 14 m |
+| Polatlı–Konya | 212,5 km | 2,2 km | %92,2 | %97,9 | 15 / 53 m |
+| Polatlı üçgeni (Eskişehir–Konya kolu) | 4,1 km | – | ölçülmedi | ölçülmedi | – |
+| Konya–Karaman | 102,2 km | – | %91,0 | %99,6 | – |
+| Ankara–Akdağmadeni | 313,8 km | 54,3 km | %95,8 | %99,5 | 20 / 126 m |
+| Akdağmadeni–Sivas | 92,0 km | 15,1 km | %88,3 | %96,4 | 18 / 78 m |
+| Pendik–Halkalı | 55,4 km | 12,5 km | %82,6 | %98,3 | 127 / 742 m |
+| Çerkezköy–Kapıkule | 151,9 km | 2,4 km | %95,5 | %99,6 | 6 / 16 m |
+
+Oranlar çizimden referansa ölçüldü. Ölçülen yedi kesim, düzeltmeden sonra kabul ölçütünü (iki yönde en az %95) geçiyor. **İlk çizimde yalnızca Ankara–Akdağmadeni ve Çerkezköy–Kapıkule geçmişti.**
+
+- **Yöntem değişti.** Kaba noktalar gözle kondu, sonra bir betik onları görüntüdeki ince çizgiye oturttu, şerit görünümünde elle düzeltildi. İlk üç kesim tamamen elle çizilmişti.
+- **Düzeltmeler bağımsız ölçüm değildir.** Nereye bakılacağını referans gösterdi, yeni yer görüntüden okundu. Düzeltilmiş oranlar bu yüzden iyimserdir.
+- **Marmaray tüneli kaba.** İstasyonların bilinen yaklaşık yerlerinden geçirildi; referanstan 742 m'ye kadar ayrılıyor. Haritada yakınlaşınca görünür. Kesimin toplam uzunluk farkı 0,4 km.
+- **Sivas hattının uzun tünelleri** iki ağız arasında tahmindir.
+- **Paralel ray.** Şehir içlerinde ve garlarda trenin hangi rayı kullandığı bu görüntüden anlaşılmaz; istasyon yerleri gerçek yolculukla doğrulanmalı.
+- **Çerkezköy–Kapıkule** 9 Ekim 2026'da açıldı ([AA](https://www.aa.com.tr/tr/gundem/cerkezkoy-kapikule-hizli-demiryolu-hattinda-seferler-basladi/4084440)). TCDD bunu "hızlı tren" diye işletiyor. Halkalı–Çerkezköy arası eski hat olduğu için çizilmedi; B kademesinde.
+- **Çizilmeyenler:** Osmaneli–Bursa test aşamasında, hedef 2027'nin ilk yarısı. T26 tüneli açılmadı.
+
 ### Hat kademeleri
 
 - **A:** YHT/HT işletme hatları. Tam hassasiyet, takip ve ETA çalışır.
 - **B:** Konvansiyonel ana hatlar. Harita için yeterli hassasiyet, ETA yok.
 - **C:** İnşaat ve test hatları. Kesikli çizgi, takip yok.
 
-Her hatta `durum`, `kaynak` ve `son doğrulama tarihi` alanı bulunur. Aramada çıkan, yayından önce resmî kaynaktan teyit edilecek durumlar: Osmaneli–Bursa test sürüşünde (Kasım 2026); Çerkezköy–Kapıkule'nin 9 Ekim 2026'da açıldığı tek kaynakta geçiyor; T26 tüneli kazıldı ama açılmadı, hedef 2027 ortası.
+Her hatta `durum`, `kaynak` ve `son doğrulama tarihi` alanı bulunur. Aramada çıkan, yayından önce resmî kaynaktan teyit edilecek durumlar: Osmaneli–Bursa test sürüşünde (Kasım 2026); T26 tüneli kazıldı ama açılmadı, hedef 2027 ortası.
 
 ### Görünüm
 
@@ -248,7 +273,7 @@ Hedefler başlangıç değeridir; ilk ölçümden sonra gerekçesiyle güncellen
 |---|---|---|
 | 1. hafta başı | Expo iskeleti, `core/`, simülasyon, Skia denemesi | Testler geçiyor, sahte tren telefonda hareket ediyor |
 | 1. hafta sonu | Tıklama aracı, Bilecik–Arifiye pilotu (en tünelli kesim) — **tamamlandı** | Açık hatta %95 ≤ 30 m (sonuç: %99,1; ardından Eskişehir–Bilecik %97,7 ve Arifiye–Pendik %99,6) |
-| 2. hafta | Kalan A hatları, altlık harita, hız profili ve ETA, Helsinki raporu | Bölüm 7 tablosu dolu |
+| 2. hafta | Kalan A hatları (**tamamlandı**), altlık harita, hız profili ve ETA, Helsinki raporu | Bölüm 7 tablosu dolu |
 | 3. hafta başı | B ve C hatları, ekranlar, yolculuk kaydı | Uçak modunda baştan sona demo |
 | 3. hafta sonu | Gerçek yolculuk ayarı, rapor, sunum | Prova yapıldı |
 

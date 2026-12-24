@@ -8,6 +8,8 @@ Demiryolunu Sentinel-2 uydu görüntüsünden elle çizer. Çıktı bizim verimi
 - **Nokta ekle** açıkken dokunuş araya veya uca nokta koyar.
 - **Buradan sonrası tünel**: seçili noktadan sonrakine kadar tünel sayılır.
 
+Diğer sekiz kesimin paketleri (toplam yaklaşık 42 MB) depoyu şişirmemek için eklenmedi. Uydu kareleri nokta dosyasının `kaynak` alanında yazılıdır; `mozaik.py` ve `paket.py` ile yeniden üretilir.
+
 ## Dosyalar
 
 | Dosya | İş |
