@@ -20,4 +20,6 @@ npx expo start
 
 `src/data/hat.json` ve `altlik.json` elle düzenlenmez; `tools/uygulama/veri.py` üretir. Durak yerleri `src/data/duraklar.ts`, geçici hız kısıtları `src/data/kisitlar.ts` içindedir.
 
+Web yayını kökteki `uygulama/` klasörüdür, elle düzenlenmez. Kod değişince `npm run web:derle`, ardından kökte `node tools/uygulama/yayin.mjs mobil/dist uygulama` çalıştırılır.
+
 Yazı tipi Barlow (SIL Open Font License, lisans metni `node_modules/@expo-google-fonts/barlow/LICENSE_FONT`).

@@ -2,7 +2,7 @@ import { useFonts } from 'expo-font';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { STATION } from './data/duraklar';
@@ -38,8 +38,12 @@ export default function App() {
 /** Yolculuk sürerken ekran kapanmaz. Tarayıcı izin vermezse sessizce geçilir. */
 function KeepAwake() {
   useEffect(() => {
-    const on = activateKeepAwakeAsync('yolculuk').then(() => true, () => false);
-    return () => { on.then(ok => (ok ? deactivateKeepAwake('yolculuk') : undefined)).catch(() => {}); };
+    let open = true;
+    const wake = () => { if (open) activateKeepAwakeAsync('yolculuk').then(() => (open ? undefined : deactivateKeepAwake('yolculuk'))).catch(() => {}); };
+    wake();
+    // Tarayıcı, sayfadan çıkılınca ekran kilidini bırakır; geri dönünce yeniden istenir
+    const sub = AppState.addEventListener('change', st => { if (st === 'active') wake(); });
+    return () => { open = false; sub.remove(); Promise.resolve(deactivateKeepAwake('yolculuk')).catch(() => {}); };
   }, []);
   return null;
 }
