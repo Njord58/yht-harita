@@ -59,6 +59,7 @@ def bildirim():
     return [x for x in m if "varış" in x or "kaldı" in x]
 
 
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
 adb("root"); time.sleep(3); adb("wait-for-device")
 adb("install", "-r", sys.argv[1], hata=True)
 for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS"): adb("shell", "pm", "grant", PAKET, f"android.permission.{p}")
@@ -70,6 +71,8 @@ def besle():
         x, y = YOL[sira[0]]; adb("emu", "geo", "fix", f"{x:.6f}", f"{y:.6f}", "900", "8", "126"); sira[0] += 1; time.sleep(1)
 
 
+time.sleep(30)  # açılış işleri bitsin
+for _ in range(3): adb("shell", "input", "keyevent", "KEYCODE_HOME"); time.sleep(1)
 threading.Thread(target=besle, daemon=True).start()
 adb("shell", "monkey", "-p", PAKET, "-c", "android.intent.category.LAUNCHER", "1")
 bas("Ankara – Eskişehir", 90); bas("GPS ile başla"); time.sleep(25); resim("1-acik")
