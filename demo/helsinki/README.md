@@ -1,6 +1,6 @@
 # Helsinki canlı demo
 
-`index.html` tek başına çalışır; tarayıcıda açmak yeterli. İnternet varsa canlı veriyi 5 saniyede bir alır, yoksa gömülü kayda geçer.
+`index.html` tek başına çalışır; tarayıcıda açmak yeterli. İnternet varsa konumları Digitraffic'in MQTT akışından sürekli alır, bağlantı kurulamazsa gömülü kayda geçer.
 
 - `core.js`: takip çekirdeği (arayüzden bağımsız). Uygulamada TypeScript'e taşınacak.
 - `template.html`: arayüz ve kendi harita çizicimiz.

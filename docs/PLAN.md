@@ -152,7 +152,7 @@ tools/       uydu çizimi, sapma raporu, Helsinki indirme (uygulamaya girmez)
 
 ### Helsinki demosu: ilk sonuçlar
 
-`demo/helsinki/index.html` çalışıyor: 5 saniyede bir canlı tren konumu, kendi haritamız, GPS kesme düğmesi. Raylar tren kayıtlarından öğrenildi. Hat ve tempo 22 Aralık'tan, sınav 21 Aralık'tan (41 sefer). Tam çıktı: `demo/helsinki/sonuc.txt`.
+`demo/helsinki/index.html` çalışıyor: canlı tren konumu (MQTT akışı; 5 saniyede bir REST sorgusu birkaç dakika sonra sınıra takıldı), kendi haritamız, GPS kesme düğmesi. Raylar tren kayıtlarından öğrenildi. Hat ve tempo 22 Aralık'tan, sınav 21 Aralık'tan (41 sefer). Tam çıktı: `demo/helsinki/sonuc.txt`.
 
 | Ölçüm | Son hızı koru (önceki öneri) | Hız profili (yeni) |
 |---|---|---|
