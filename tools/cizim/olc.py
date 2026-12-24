@@ -26,7 +26,7 @@ x, y = Transformer.from_crs(4326, d["crs"], always_xy=True).transform([r[0] for 
 ref, rt, ru = sik(np.c_[x, y], np.array([bool(r[2]) for r in R]))
 e, yakin = cKDTree(ref).query(c)
 e2 = cKDTree(c).query(ref)[0]
-yaz = lambda ad, v: print(f"{ad:<34}{len(v) * 0.005:6.1f} km  medyan {np.median(v):4.0f} m  %95 {np.percentile(v, 95):4.0f} m  en çok {v.max():4.0f} m  ≤30 m %{(v <= 30).mean() * 100:.1f}")
+yaz = lambda ad, v: len(v) and print(f"{ad:<34}{len(v) * 0.005:6.1f} km  medyan {np.median(v):4.0f} m  %95 {np.percentile(v, 95):4.0f} m  en çok {v.max():4.0f} m  ≤30 m %{(v <= 30).mean() * 100:.1f}")
 print(f"Uzunluk: çizim {q[-1] / 1000:.2f} km, referans {ru / 1000:.2f} km\n")
 yaz("Çizimden, açık hat", e[~tn])
 yaz("Çizimden, tünel", e[tn])
