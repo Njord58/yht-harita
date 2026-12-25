@@ -16,6 +16,7 @@ Araç: Claude Code. Kodun, çizimlerin ve bu belgelerin büyük bölümünü yap
 | 25 Aralık | Beş hatayı düzelt; eğim, yapımı süren hatlar, ilçe adları, iniş uyarısı ve gecikmeyi ekle | `06-egim-ve-ekler.md` | Şeridin payı yanlış anlatılmıştı (%92 değil %85), genişletildi |
 | 25 Aralık | Gecikme için TCDD tablosunu ya da açık bir API'yi kullan, ama yasal sorun ve ücret çıkmasın | TCDD ve Ray Atlası koşullarını okudu, ikisi de izin vermiyor | Tablo yerine biletteki saat kullanılıyor |
 | 25 Aralık | Trenin hangi model olduğu nereden anlaşılır, kart olsun; dışının ve içinin görselleri olsun | Tren kartı, 8 fotoğraf (Wikimedia Commons) | CAF ekonomi bölümünün serbest fotoğrafı bulunamadı |
+| 25 Aralık | Kartı sanal iPhone'da da dene | Safari denemesine kart adımları eklendi | Seçili düğme ekran okuyucuya bildirilmiyordu, düzeltildi |
 
 ## Senin eklemen gerekenler
 
