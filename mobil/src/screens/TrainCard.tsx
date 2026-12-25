@@ -8,9 +8,9 @@ import { Button, Choice, T } from '../ui';
 
 const Pic = ({ p }: { p: Photo }) => (
   <View style={{ marginTop: 14 }}>
-    <Image source={p.src} accessibilityLabel={p.ad} resizeMode="cover" style={[s.pic, { aspectRatio: p.oran }]} />
+    <View style={[s.pic, { aspectRatio: p.oran }]}><Image source={p.src} accessibilityLabel={p.ad} resizeMode="cover" style={{ width: '100%', height: '100%' }} /></View>
     <T w="orta" size={15} style={{ marginTop: 6 }}>{p.ad}</T>
-    <Pressable accessibilityRole="link" onPress={() => { Linking.openURL(p.sayfa).catch(() => {}); }} style={s.credit}><T size={13} color={C.soluk}>{`Fotoğraf: ${p.kim}, ${p.lisans}`}</T></Pressable>
+    <Pressable accessibilityRole="link" onPress={() => { Linking.openURL(p.sayfa).catch(() => {}); }} style={s.credit}><T size={13} color={C.soluk}>{`Fotoğraf: ${p.kim}, ${p.lisans}, küçültüldü`}</T></Pressable>
   </View>
 );
 
@@ -44,7 +44,7 @@ export function TrainCard({ trains, selected, onPick, onClose }: Props) {
 }
 const s = StyleSheet.create({
   pad: { padding: 18, paddingBottom: 30 }, back: { minHeight: 40, justifyContent: 'center', alignSelf: 'flex-start' },
-  pic: { width: '100%', borderRadius: 10, backgroundColor: C.secili }, credit: { minHeight: 28, justifyContent: 'center', alignSelf: 'flex-start' },
+  pic: { borderRadius: 10, overflow: 'hidden', backgroundColor: C.secili }, credit: { minHeight: 28, justifyContent: 'center', alignSelf: 'flex-start' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 24, paddingTop: 18, borderTopWidth: 1, borderColor: C.cizgi },
   cue: { flexDirection: 'row', gap: 10, marginTop: 8 }, dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.sefer, marginTop: 7 },
   foot: { flexDirection: 'row', paddingHorizontal: 18, paddingVertical: 12, borderTopWidth: 1, borderColor: C.cizgi },

@@ -45,3 +45,5 @@ Testler `npm test`, tür denetimi `npm run tip`. Android paketi GitHub Actions't
 ## Veri kaynakları
 
 Hatlar Sentinel-2 görüntüsünden çizildi (contains modified Copernicus Sentinel data 2026). Eğimler Copernicus DEM GLO-30, kıyı ve şehirler Natural Earth (kamu malı), ilçe adları Wikidata (CC0).
+
+Tren fotoğrafları Wikimedia Commons'tan, çeken ve lisanslar [listede](mobil/assets/tren/KAYNAK.md).
