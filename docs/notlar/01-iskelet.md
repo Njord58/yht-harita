@@ -37,9 +37,11 @@ Bilinen sapmalar: Söğütlüçeşme–Ankara ekspresi tarifede 4 sa 07 dk, mode
 
 | Ölçü | Hedef | Sonuç |
 |---|---|---|
-| 120 sn kesintide ortanca sapma | ≤ 250 m | 70 m (%90'ı 1,2 km altında, en kötü 3,5 km) |
-| Gerçek konum ± payın içinde | ≥ %90 | %92 |
+| 120 sn kesintide ortanca sapma | ≤ 250 m | 71 m (%90'ı 662 m altında, en kötü 2,1 km) |
+| Gerçek konum ± payın içinde | ≥ %90 | %95 |
 | 5 km sıçramanın reddi | hepsi | hepsi |
-| 30 dk uzaktaki durağa varış | ≤ 3 dk | ortanca 0,9 dk, %90'ı 2 dk altında |
+| 30 dk uzaktaki durağa varış | ≤ 3 dk | ortanca 0,8 dk, %90'ı 1,9 dk altında |
+
+25 Aralık'ta yeniden ölçüldü. Önceki sürümde haritadaki şerit, ölçülen payın yarısı genişlikteydi; gerçek yer şeridin içinde %85 oranında kalıyordu. Şerit iki katına çıkarıldı.
 
 Sahte tren aynı hız profilini kullandığı için bu sayılar gerçek yolculuktan iyimserdir. En kötü sapmalar, kesinti duraklara denk gelince çıkıyor: durakta ne kadar beklendiği bilinmiyor.

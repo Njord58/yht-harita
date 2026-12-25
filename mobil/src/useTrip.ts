@@ -154,7 +154,7 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
           if (b < 0) break;
           cars.push(...toWorld(...pointAt(route, a)), ...toWorld(...pointAt(route, b)));
         }
-        train.value = { x, y, cars, blur: st.mode === 'tahmini' ? slicePath(route, Math.max(0, shown - st.sigma), Math.min(route.len, shown + st.sigma)) : null };
+        train.value = { x, y, cars, blur: st.mode === 'tahmini' ? slicePath(route, Math.max(0, shown - 2 * st.sigma), Math.min(route.len, shown + 2 * st.sigma)) : null };
         if (Math.abs(shown - lastDone) > 40 && shown > 1) { lastDone = shown; done.value = slicePath(route, 0, shown); }
       }
       if (real - lastSnap > 500) {

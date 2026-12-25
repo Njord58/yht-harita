@@ -6,7 +6,7 @@ Tarih: 24 Aralık 2026. Girdiler: eski `index.html` / `sw.js`, önceki yapay zek
 
 Trendeki yolcunun telefonunda çalışan, internetsiz de iş gören bir takip uygulaması. Konumu telefonun GPS'inden alır; tren konumunu tünelde de tahmin eder; sıradaki durağa ve son durağa varışı bir aralıkla gösterir. Haritası kendi çizimimizdir.
 
-Kapsam dışı: bilet/koltuk satışı, tüm trenleri canlı izleme (TCDD'nin herkese açık bir canlı konum verisi bilinmiyor).
+Kapsam dışı: bilet/koltuk satışı, tüm trenleri canlı izleme (TCDD'nin "Trenim Nerede" sayfası var, ama kullanım koşulları veriyi başka uygulamada göstermeyi yasaklıyor; `docs/RAPOR.md`).
 
 **Platform:** Expo + React Native + TypeScript. Ders React Native istiyor. Expo aynı kodu web'de de çalıştırabilir.
 
@@ -281,7 +281,7 @@ Pilot tutmazsa durup kaynak kararını yeniden konuşuruz; diğer hatlara geçme
 
 **Süre daralırsa atılma sırası:** Geçmiş ekranı → C hatları → B hatlarının ince çizimi. Takip, tünel tahmini ve ETA atılmaz.
 
-Android uygulamasında takip ekran kapalıyken de sürer (`docs/notlar/03-arka-plan.md`). Tarayıcıda ekran açık kalmalı. Eğim etkisi de sonraya bırakıldı.
+Android uygulamasında takip ekran kapalıyken de sürer (`docs/notlar/03-arka-plan.md`). Tarayıcıda ekran açık kalmalı. Eğim etkisi 25 Aralık'ta eklendi (`docs/notlar/06-egim-ve-ekler.md`).
 
 ## 9. Ders tarafı
 
@@ -291,8 +291,8 @@ Her aşamada `docs/` altına iki kısa kayıt girer: modülün düz Türkçe anl
 
 1. Teslim tarihi ve hocanın not ölçütleri.
 2. Hakkında ekranındaki tek satırlık Sentinel notu kabul mü?
-3. Telefon Android mi iPhone mu?
-4. Teslimden önce YHT ile yolculuk mümkün mü?
+3. ~~Telefon Android mi iPhone mu?~~ Android; hoca bağlantıdan açacak (iPhone Safari).
+4. ~~Teslimden önce YHT ile yolculuk mümkün mü?~~ Evet: Bilecik–Ankara, yaklaşık 4 tren.
 
 ## Kaynaklar
 

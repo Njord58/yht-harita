@@ -3,7 +3,7 @@
 Plan: 3 farklı dönemde yaklaşık 4 tren. Kayıt Android uygulamasında ve web sürümünde GPS ile başlayınca kendiliğinden tutulur.
 
 1. Evde, internet varken uygulamayı bir kez aç. Sonra uçak modunda da açıldığını dene.
-2. Binince **İstanbul – Ankara** seferini, Ankara yönünü seç. Tren modelini ve biletteki durakları işaretle (Bilecik’ten önceki duraklar sonucu etkilemez).
+2. Binince **İstanbul – Ankara** seferini, Ankara yönünü seç. Tren modelini ve biletteki durakları işaretle (Bilecik’ten önceki duraklar sonucu etkilemez). İneceğin durağı seç, biletteki varış saatini yaz.
 3. Tren Bilecik’teyken "GPS ile başla"ya bas. "Kaydediliyor" yazısını gör.
 4. Android uygulamasında ekran kapanabilir; son uygulamalar listesinden kaydırıp atma, takip durur. Web sürümünde ekran açık ve sayfa önde kalmalı. Şarj aleti al.
 5. İnince "Yolculuğu bitir", sonra "Kayıtlı yolculuklar" altından "Paylaş".
