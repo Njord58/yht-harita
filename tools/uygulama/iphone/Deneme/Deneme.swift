@@ -47,6 +47,12 @@ final class Deneme: XCTestCase {
         print("SONUÇ \(ok ? "✓" : "✗") dokunuş '\(yazi)' → '\(bekle)'", ok ? "" : yazilar().prefix(700))
         XCTAssert(ok, "\(yazi) sonrası \(bekle) yok")
     }
+    func kaydir() { let w = a.webViews.firstMatch; w.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.75)).press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.2))); sleep(2) }
+    /// Karttaki "Bu trendeyim" düğmesi; kart kapanınca düğme de gider.
+    func sec(_ tren: String) {
+        bul("Bu trendeyim: \(tren)").tap(); sleep(2)
+        let ok = !yazilar().contains("Bu trendeyim"); print("SONUÇ", ok ? "✓" : "✗", "kart kapandı:", tren); XCTAssert(ok, "kart kapanmadı")
+    }
     func izinVer() {
         for _ in 0..<8 {
             for u in [ana, a] { for b in ["Allow While Using App", "Allow", "Allow Once"] {
@@ -80,8 +86,21 @@ final class Deneme: XCTestCase {
         dokun("Durak listesini aç", bekle: "Yolculuğu bitir"); dokun("Yolculuğu bitir", bekle: "Hangi trendesin?")
 
         dokun("Ankara – Eskişehir", bekle: "GPS ile başla")
+        // Tren kartı: aç, fotoğrafları gez, öbür treni seç
+        dokun("Hangi tren olduğunu", bekle: "Siemens trende numara"); sleep(2); resim("k1-numara")
+        kaydir(); resim("k2-ikisi"); kaydir(); kaydir(); resim("k3-siemens")
+        a.webViews.firstMatch.swipeDown(); sleep(1); dokun("HT65000 görünüşü", bekle: "Farların arasında"); kaydir(); resim("k4-caf"); kaydir(); resim("k5-caf-ic")
+        sec("HT65000")
+        let caf = bul("HT65000, CAF").isSelected; print("SONUÇ", caf ? "✓" : "✗", "karttan HT65000 seçildi"); XCTAssert(caf, "kart seçimi"); resim("k6-secildi")
+
         bul("GPS ile başla").tap(); sleep(2); resim("7-izin"); izinVer()
         let gps = gorundu("Kaydediliyor", 45); print("SONUÇ", gps ? "✓" : "✗", "GPS ile takip:", yazilar().prefix(700)); XCTAssert(gps, "GPS"); sleep(5)
         let tren = gorundu("Durak listesini aç", 20); print("SONUÇ", tren ? "✓" : "✗", "GPS treni hatta buldu"); XCTAssert(tren, "GPS treni"); resim("8-gps")
+
+        // Yolda tren değiştirme: takip ve kayıt sürmeli
+        dokun("Durak listesini aç", bekle: "Tren: HT65000"); dokun("Tren: HT65000", bekle: "Bindikten sonra"); kaydir()
+        dokun("HT80000 görünüşü", bekle: "Bu trendeyim: HT80000"); sec("HT80000")
+        let yeni = gorundu("Tren: HT80000", 20), surer = gorundu("Kaydediliyor", 45); print("SONUÇ", yeni && surer ? "✓" : "✗", "yolda tren değişti, kayıt sürüyor", yazilar().prefix(500))
+        XCTAssert(yeni && surer, "yolda tren değiştirme"); resim("9-degisti")
     }
 }
