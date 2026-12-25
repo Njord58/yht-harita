@@ -28,7 +28,7 @@ put('index.html', `<!DOCTYPE html>
 <meta name="description" content="Hızlı tren haritası ve varış tahmini"><meta name="theme-color" content="#0C1A24">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Temirka"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="sekme.png"><link rel="apple-touch-icon" href="simge.png">
-<style>html,body,#root{height:100%;margin:0;background:#0C1A24}body{overflow:hidden;overscroll-behavior:none}#root{display:flex}#acilis{position:fixed;inset:0;display:grid;place-items:center;color:#9BACB7;font:16px system-ui;z-index:-1;text-align:center}#acilis img{display:block;margin:0 auto 16px;border-radius:22px}</style></head>
+<style>html{background:#0C1A24}html,body,#root{height:100%;margin:0}body{overflow:hidden;overscroll-behavior:none}#root{display:flex}#acilis{position:fixed;inset:0;display:grid;place-items:center;color:#9BACB7;font:16px system-ui;z-index:-1;text-align:center}#acilis img{display:block;margin:0 auto 16px;border-radius:22px}body:has(#root>*) #acilis{display:none}</style></head>
 <body><div id="acilis"><div><img src="simge.png" alt="" width="96" height="96">Temirka açılıyor</div></div><noscript>Bu sayfa için JavaScript gerekli.</noscript><div id="root"></div>
 <script src="${app}" defer></script>
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
