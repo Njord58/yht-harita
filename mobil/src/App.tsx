@@ -6,6 +6,7 @@ import { AppState, Platform, Pressable, StyleSheet, useWindowDimensions, View } 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clock } from './core/format';
+import { BASE } from './data';
 import { STATION } from './data/duraklar';
 import { MapView, type MapHandle } from './map/MapView';
 import { LINE_ROUTES } from './map/scene';
@@ -15,6 +16,7 @@ import { Lines } from './screens/Lines';
 import { Setup } from './screens/Setup';
 import { Trip } from './screens/Trip';
 import { C } from './theme';
+import { useHere } from './useHere';
 import { T } from './ui';
 import { interrupted, serviceOf, useTrip, type TripConfig } from './useTrip';
 
@@ -50,6 +52,7 @@ function KeepAwake() {
 }
 
 const routeBounds = (lines: string[]): Bounds => boundsOf(lines.flatMap(l => LINE_ROUTES[l].lon), lines.flatMap(l => LINE_ROUTES[l].lat));
+const lineBounds = (id: string): Bounds => { const y = BASE.yapim.find(q => q.id === id)?.cizgi; return y ? boundsOf(y.map(p => p[0]), y.map(p => p[1])) : routeBounds([id]); };
 
 function Main() {
   const inset = useSafeAreaInsets(), { height } = useWindowDimensions();
@@ -62,6 +65,11 @@ function Main() {
     setNote('Tren ters yöne gidiyor, sefer yönü çevrildi.'); setTimeout(() => setNote(null), 6000);
   }, []);
   const { trip, layer, train, done, snap, error, ahead, recording } = useTrip(config, speed, reverse);
+  const [locating, setLocating] = useState(false), mine = useHere(locating && !config), centred = useRef(false);
+  useEffect(() => { // ilk konumda harita oraya gider, sonra kullanıcıya bırakılır
+    if (!mine.here) { centred.current = false; return; }
+    if (!centred.current) { centred.current = true; map.current?.go(mine.here.x, mine.here.y, 1 / 260); }
+  }, [mine.here]);
   const resumed = useRef(!!config);
   useEffect(() => {
     if (!resumed.current) return;
@@ -71,7 +79,7 @@ function Main() {
   }, []);
   const onPan = useCallback(() => setFollow(false), []);
 
-  const start = (c: TripConfig) => { setConfig(c); setSpeed(10); setOpen(false); setPicked(null); setFollow(true); setTimeout(() => map.current?.scaleTo(1 / 260), 60); };
+  const start = (c: TripConfig) => { setConfig(c); setLocating(false); setSpeed(10); setOpen(false); setPicked(null); setFollow(true); setTimeout(() => map.current?.scaleTo(1 / 260), 60); };
   const end = () => { setConfig(null); setOpen(false); setTimeout(() => map.current?.fit(TURKEY), 60); };
   const showPanel = tab === 'Yolculuk', bottom = showPanel ? panel : 0;
   const mode = snap?.off ? 'GPS, seçilen hattın dışında' : snap && config && snap.mode !== 'bekliyor' ? (snap.mode === 'gps' ? 'GPS' : snap.tunnel ? 'Tahmini, tünel' : `Tahmini, ${Math.round(snap.silent)} sn GPS yok`) : null;
@@ -82,17 +90,26 @@ function Main() {
       {/* Telefonda GPS yolculuğu arka planda da sürer, ekranın açık kalması gerekmez */}
       {config && (Platform.OS === 'web' || config.source === 'sahte') && <KeepAwake />}
       <View style={{ flex: 1, overflow: 'hidden' }}>
-        <MapView train={train} done={done} trip={layer} follow={follow && !!config} onPan={onPan} onStation={setPicked} selected={picked} bottom={bottom} handle={setMap} />
+        <MapView train={train} done={done} me={mine.me} trip={layer} follow={follow && !!config} onPan={onPan} onStation={setPicked} selected={picked} bottom={bottom} handle={setMap} />
 
         <View pointerEvents="box-none" style={[s.top, { top: inset.top + 12 }]}>
           {mode && <View style={s.chip}><View style={[s.led, { backgroundColor: snap!.mode === 'gps' && !snap!.off ? C.yht : C.sefer }]} /><T w="orta" size={14}>{mode}</T></View>}
           {config?.source === 'sahte' && <View style={s.chip}><T w="orta" size={14} color={C.soluk}>Sahte tren, {speed} kat hızlı</T></View>}
           {recording !== 'yok' && <View style={s.chip}><T w="orta" size={14} color={recording === 'hata' ? C.uyari : C.soluk}>{recording === 'hata' ? 'Kayıt tutulamıyor' : 'Kaydediliyor'}</T></View>}
+          {locating && !config && (mine.error || !mine.here
+            ? <View style={s.chip}><T w="orta" size={14} color={mine.error ? C.uyari : C.soluk}>{mine.error ?? 'Konum aranıyor'}</T></View>
+            : <>
+              <View style={s.chip}><View style={[s.led, { backgroundColor: C.ben }]} /><T w="orta" size={14}>{`${mine.here.place ? `${mine.here.place.line} hattı` : 'Yakınında hızlı tren hattı yok'}${mine.here.kmh !== null ? `, ${mine.here.kmh} km/sa` : ''}`}</T></View>
+              {mine.here.place?.next && <View style={s.chip}><T w="orta" size={14}>{`Sıradaki istasyon ${mine.here.place.next.ad}, ${Math.round(mine.here.place.next.m / 1000)} km`}</T></View>}
+            </>)}
           {picked && <View style={s.chip}><T w="orta" size={14}>{STATION[picked].ad}{eta ? (eta.here ? ', tren burada' : `, varış ${clock(eta.t)}`) : ''}</T></View>}
           {note && <View style={s.chip}><T w="orta" size={14} color={C.uyari}>{note}</T></View>}
         </View>
         {config && !follow && (
           <Pressable accessibilityRole="button" onPress={() => { setFollow(true); }} style={[s.chip, s.follow, { bottom: bottom + 14 }]}><T w="orta" size={14} color={C.sefer}>Treni izle</T></Pressable>
+        )}
+        {!config && (
+          <Pressable accessibilityRole="button" onPress={() => setLocating(!locating)} style={[s.chip, s.follow, { bottom: bottom + 14 }]}><T w="orta" size={14} color={C.ben}>{locating ? 'Konumu kapat' : 'Konumum'}</T></Pressable>
         )}
         <View style={[s.zoom, { bottom: bottom + 14 }]}>
           {([['+', 2, 'Yakınlaştır'], ['−', 0.5, 'Uzaklaştır']] as const).map(([t, f, l]) => (
@@ -103,13 +120,13 @@ function Main() {
         {showPanel && (
           <View style={[s.panel, { maxHeight: height * (config ? 0.62 : 0.56) }]} onLayout={e => setPanel(e.nativeEvent.layout.height)}>
             {config && trip
-              ? <Trip snap={snap} stops={trip.stops} error={error} ahead={snap ? ahead(snap.s) : null} open={open} onToggle={() => setOpen(!open)} onEnd={end} onSwitch={m => start({ service: m.service, back: m.back, train: config.train, stops: serviceOf(m.service, m.back).stops, source: 'gps', seed: 0 })} sim={config.source === 'sahte'} speed={speed} onSpeed={setSpeed} />
+              ? <Trip snap={snap} stops={trip.stops} error={error} ahead={snap ? ahead(snap.s) : null} open={open} onToggle={() => setOpen(!open)} onEnd={end} onSwitch={m => start({ service: m.service, back: m.back, train: config.train, stops: serviceOf(m.service, m.back).stops, getOff: serviceOf(m.service, m.back).stops.includes(config.getOff) ? config.getOff : serviceOf(m.service, m.back).stops.at(-1)!, ticket: config.ticket, source: 'gps', seed: 0 })} getOff={config.getOff} ticket={config.ticket} sim={config.source === 'sahte'} speed={speed} onSpeed={setSpeed} />
               : <Setup onStart={start} onPreview={id => map.current?.fit(routeBounds(serviceOf(id, false).segments.map(q => q.line)))} />}
           </View>
         )}
         {(tab === 'Hatlar' || tab === 'Hakkında') && (
           <View style={[StyleSheet.absoluteFill, { backgroundColor: C.panel, paddingTop: inset.top }]}>
-            <View style={s.page}>{tab === 'Hatlar' ? <Lines onShow={id => { setTab('Harita'); setFollow(false); setTimeout(() => map.current?.fit(routeBounds([id])), 60); }} /> : <About />}</View>
+            <View style={s.page}>{tab === 'Hatlar' ? <Lines onShow={id => { setTab('Harita'); setFollow(false); setTimeout(() => map.current?.fit(lineBounds(id)), 60); }} /> : <About />}</View>
           </View>
         )}
       </View>

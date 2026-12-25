@@ -4,7 +4,7 @@ import { applyGlitches, type Glitch } from '../sources/glitch.ts';
 import { createTrain } from '../sources/simulated.ts';
 import { estimate } from './eta.ts';
 import { pointAt } from './geo.ts';
-import { matchServices } from '../data/seferler.ts';
+import { matchServices, whereAmI } from '../data/seferler.ts';
 import { LINES, open, pct } from './testkit.ts';
 import { createTracker } from './tracker.ts';
 
@@ -149,4 +149,15 @@ test('başka hatta giden tren: seçilen hat boyunca ilerletilmez, doğru sefer v
   const [lon, lat] = pointAt(o.route, frozen!); // hatta geri dönünce takip sürer
   for (let t = 5001; t < 5010; t++) k.fix({ t, lon, lat, v: 0, acc: 10 });
   assert.equal(k.state.off, null);
+});
+
+test('sefer seçmeden konum: hat ve yön bulunur, hattan uzakta boş döner', () => {
+  const { route, stops } = open('ank-esk'), at = (s: number) => { const [lon, lat] = pointAt(route, s); return { lon, lat }; };
+  const polatli = stops.find(x => x.id === 'polatli')!, p = whereAmI(LINES, [at(40000), at(41000), at(42000)])!;
+  assert.equal(p.next!.ad, polatli.ad); assert.ok(Math.abs(p.next!.m - (polatli.s - 42000)) < 300);
+  assert.equal(whereAmI(LINES, [at(42000), at(41000), at(40000)])!.next!.ad, 'Eryaman');
+  assert.equal(whereAmI(LINES, [at(42000)])!.next, null); // dururken yön bilinmez
+  assert.equal(whereAmI(LINES, [{ lon: 36, lat: 41.5 }]), null);
+  const t = performance.now(); for (let i = 0; i < 5; i++) whereAmI(LINES, [at(40000), at(41000), at(42000)]);
+  assert.ok((performance.now() - t) / 5 < 200);
 });

@@ -1,5 +1,5 @@
 // Yazı yerleşimi. Kaydırmak yazıların birbirine göre yerini değiştirmez; yalnız yakınlık değişince hesaplanır.
-export type LabelItem = { id: string; text: string; x: number; y: number; width: number; /** küçük olan önce yerleşir */ rank: number; station: boolean; minScale: number };
+export type LabelItem = { id: string; text: string; x: number; y: number; width: number; /** küçük olan önce yerleşir */ rank: number; station: boolean; /** ilçe */ town?: boolean; minScale: number };
 export type Placed = { item: LabelItem; dx: number; dy: number };
 
 const H = 15, GAP = 9;

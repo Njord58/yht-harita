@@ -14,12 +14,15 @@ const K_MIN = 1 / 9000, K_MAX = 1.8;
 
 /** Trenin haritadaki hâli. cars: vagonların dünya koordinatları [x1, y1, x2, y2, …], baştan sona. */
 export type TrainShape = { x: number; y: number; cars: number[]; /** tahminde trenin bulunabileceği hat parçası */ blur: SkPath | null };
+/** Sefer seçilmeden gösterilen kendi konumun; r dünya biriminde doğruluk yarıçapı. */
+export type MePoint = { x: number; y: number; r: number };
 export type TripLayer = { all: SkPath; tunnels: SkPath; stops: string[] };
-export type MapHandle = { fit(b: Bounds, animated?: boolean): void; zoom(f: number): void; scaleTo(k: number): void };
+export type MapHandle = { fit(b: Bounds, animated?: boolean): void; zoom(f: number): void; scaleTo(k: number): void; go(x: number, y: number, k: number): void };
 
 type Props = {
   train: SharedValue<TrainShape | null>;
   done: SharedValue<SkPath | null>;
+  me: SharedValue<MePoint | null>;
   trip: TripLayer | null;
   follow: boolean;
   onPan(): void;
@@ -42,19 +45,22 @@ const PAINT = {
   il: stroke(C.il), kiyi: stroke(C.kiyi), nehir: stroke(C.nehir), ray: stroke(C.ray), kilif: stroke('#0F1920'), yht: stroke(C.yht), yhtSonuk: stroke(C.yhtSonuk),
   sefer: stroke(C.sefer), gecilen: stroke(C.gecilen), vagon: stroke('#FFFFFF'), tren: fill(C.sefer), beyaz: fill('#FFFFFF'), pay: stroke('rgba(255,180,60,0.32)'),
   durak: fill('#DDF5F4'), durakSefer: fill(C.sefer), koyu: fill('#0F1920'),
-  yazi: fill(C.yazi), yer: fill('#7F929E'), hale: stroke('rgba(12,22,30,0.85)'),
+  yazi: fill(C.yazi), yer: fill('#7F929E'), ilce: fill('#647783'), yapim: stroke('#8FB4B5'), ben: fill(C.ben), benAlan: fill('rgba(90,170,255,0.18)'), hale: stroke('rgba(12,22,30,0.85)'),
 };
 PAINT.hale.setStrokeWidth(3);
+PAINT.yapim.setStrokeCap(StrokeCap.Butt);
 PAINT.vagon.setStrokeCap(StrokeCap.Butt); // vagon araları görünsün
 const DENIZ = Skia.Color(C.deniz);
 const FIRST: Bounds = TURKEY;
 
-export function MapView({ train, done, trip, follow, onPan, onStation, selected, bottom, handle }: Props) {
+export function MapView({ train, done, me, trip, follow, onPan, onStation, selected, bottom, handle }: Props) {
   const w = useSharedValue(0), h = useSharedValue(0), pad = useSharedValue(bottom);
   const cx = useSharedValue((FIRST[0] + FIRST[2]) / 2), cy = useSharedValue((FIRST[1] + FIRST[3]) / 2), k = useSharedValue(1 / 5200);
   const box = useRef<ComponentRef<typeof View>>(null), size = useRef({ w: 0, h: 0 });
   const fontS = useFont(require('@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf'), 14);
   const fontC = useFont(require('@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf'), 12.5);
+
+  const fontD = useFont(require('@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf'), 11.5);
 
   useEffect(() => { pad.value = withTiming(bottom, { duration: 250 }); }, [bottom, pad]);
 
@@ -67,14 +73,15 @@ export function MapView({ train, done, trip, follow, onPan, onStation, selected,
   }, [bottom, cx, cy, k]);
   const zoom = useCallback((f: number) => { k.value = withTiming(Math.max(K_MIN, Math.min(K_MAX, k.value * f)), { duration: 250 }); }, [k]);
   const scaleTo = useCallback((v: number) => { k.value = withTiming(v, { duration: 700 }); }, [k]);
-  useEffect(() => handle({ fit, zoom, scaleTo }), [handle, fit, zoom, scaleTo]);
+  const go = useCallback((x: number, y: number, v: number) => { cx.value = withTiming(x, { duration: 700 }); cy.value = withTiming(y, { duration: 700 }); k.value = withTiming(v, { duration: 700 }); }, [cx, cy, k]);
+  useEffect(() => handle({ fit, zoom, scaleTo, go }), [handle, fit, zoom, scaleTo, go]);
 
   // --- yazılar: yalnız yakınlık basamağı değişince yeniden yerleştirilir ---
   const [level, setLevel] = useState(Math.round(Math.log2(1 / 5200) * 3));
   useAnimatedReaction(() => Math.round(Math.log2(k.value) * 3), (a, b) => { if (a !== b) scheduleOnRN(setLevel, a); });
   const tripStops = trip?.stops;
   const items = useMemo<LabelItem[]>(() => {
-    if (!fontS || !fontC) return [];
+    if (!fontS || !fontC || !fontD) return [];
     const width = (f: typeof fontS, t: string) => f.getGlyphWidths(f.getGlyphIDs(t)).reduce((a, b) => a + b, 0);
     const names = new Set(STATION_POINTS.map(s => s.ad));
     const st = STATION_POINTS.map(s => {
@@ -89,16 +96,24 @@ export function MapView({ train, done, trip, follow, onPan, onStation, selected,
       const [x, y] = toWorld(lon, lat);
       return { id: `yer${i}`, text: ad, x, y, width: width(fontC, ad), station: false, rank: 40 + i, minScale: pop > 900000 ? 0 : pop > 250000 ? 1 / 3000 : 1 / 1800 };
     });
-    return [...st, ...city];
-  }, [fontS, fontC, tripStops, selected]);
+    // İlçeler: yalnız yakında, boş kalan yere. Adını taşıyan istasyon ya da şehir varsa yinelenmez.
+    const shown = new Set([...names, ...BASE.yer.map(y => y[0])]);
+    const town = BASE.ilce.filter(y => !shown.has(y[0])).map(([ad, lon, lat], i) => {
+      const [x, y] = toWorld(lon, lat);
+      return { id: `ilce${i}`, text: ad, x, y, width: width(fontD, ad), station: false, town: true, rank: 500, minScale: 1 / 700 };
+    });
+    return [...st, ...city, ...town];
+  }, [fontS, fontC, fontD, tripStops, selected]);
   const placed = useMemo(() => {
-    const flat = (p: Placed) => ({ t: p.item.text, x: p.item.x, y: p.item.y, dx: p.dx, dy: p.dy, st: p.item.station });
+    const flat = (p: Placed) => ({ t: p.item.text, x: p.item.x, y: p.item.y, dx: p.dx, dy: p.dy, st: p.item.station, town: !!p.item.town });
     return placeLabels(items, 2 ** (level / 3)).map(flat);
   }, [items, level]);
   const dots = useMemo(() => {
     const kk = 2 ** (level / 3);
     return items.filter(i => i.station && kk >= i.minScale).map(i => ({ x: i.x, y: i.y, on: tripStops?.includes(i.id) ?? false, sel: i.id === selected }));
   }, [items, level, tripStops, selected]);
+
+  const dash = useMemo(() => { const u = 2 ** (-level / 3); return Skia.PathEffect.MakeDash([7 * u, 5 * u], 0); }, [level]);
 
   // --- çizim ---
   const S = SCENE, P = PAINT;
@@ -116,6 +131,7 @@ export function MapView({ train, done, trip, follow, onPan, onStation, selected,
         P.il.setStrokeWidth(px); c.drawPath(S.il, P.il);
       }
       if (kk < 1 / 120) { P.ray.setStrokeWidth(1.2 * px); c.drawPath(S.ray, P.ray); }
+      if (!trip && kk < 1 / 200) { P.yapim.setPathEffect(dash); P.yapim.setStrokeWidth(line * 0.8 * px); c.drawPath(S.yapim, P.yapim); } // yaklaşık çizgi, yakında gösterilmez
       P.kilif.setStrokeWidth((line + 2.5) * px); c.drawPath(S.yht, P.kilif);
       const yp = trip ? P.yhtSonuk : P.yht;
       yp.setStrokeWidth(line * px); c.drawPath(S.yht, yp);
@@ -137,11 +153,16 @@ export function MapView({ train, done, trip, follow, onPan, onStation, selected,
         const q = d.sel ? r + 2.5 : r;
         c.drawCircle(X, Y, q + 1.8, P.koyu); c.drawCircle(X, Y, q, d.on ? P.durakSefer : P.durak); c.drawCircle(X, Y, q * 0.45, P.koyu);
       }
-      if (fontS && fontC) for (const l of placed) {
+      if (fontS && fontC && fontD) for (const l of placed) {
         const X = l.x * kk + ox + l.dx, Y = l.y * kk + oy + l.dy;
         if (X < -160 || X > W + 20 || Y < -20 || Y > H + 20) continue;
-        const f = l.st ? fontS : fontC;
-        c.drawText(l.t, X, Y, P.hale, f); c.drawText(l.t, X, Y, l.st ? P.yazi : P.yer, f);
+        const f = l.st ? fontS : l.town ? fontD : fontC;
+        c.drawText(l.t, X, Y, P.hale, f); c.drawText(l.t, X, Y, l.st ? P.yazi : l.town ? P.ilce : P.yer, f);
+      }
+      const m = me.value;
+      if (m && !trip) {
+        const X = m.x * kk + ox, Y = m.y * kk + oy;
+        c.drawCircle(X, Y, Math.max(14, m.r * kk), P.benAlan); c.drawCircle(X, Y, 9, P.beyaz); c.drawCircle(X, Y, 6.5, P.ben);
       }
       if (t) {
         if (kk > 1 / 9 && t.cars.length) {
@@ -158,7 +179,7 @@ export function MapView({ train, done, trip, follow, onPan, onStation, selected,
         }
       }
     });
-  }, [trip, placed, dots, fontS, fontC]);
+  }, [trip, placed, dots, dash, fontS, fontC, fontD]);
 
   // --- hareketler ---
   const followed = useSharedValue(follow);

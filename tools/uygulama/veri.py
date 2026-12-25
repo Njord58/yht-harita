@@ -112,7 +112,8 @@ kara = tr.simplify(.0015).difference(kutu).union(kutu.difference(su)).buffer(1e-
 alt = dict(turkiye=alan(kara, .00012, 1e-6), komsu=[x for p, g in ul if p["ADM0_A3"] != "TUR" for x in alan(g, .012, 2e-3)],
            il=[yz(g.coords) for g in ln(ic.simplify(.0025)) if g.length > .02], gol=alan(gol, .0015, 2e-4),
            nehir=[yz(g.coords) for g in neh], ray=[yz(g.coords) for g in ray], yer=yer,
-           ilce=json.load(open(f"{KOK}/data/ilceler.json", encoding="utf-8")))  # ilce.py üretir
+           ilce=json.load(open(f"{KOK}/data/ilceler.json", encoding="utf-8")),  # ilce.py üretir
+           yapim=json.load(open(f"{KOK}/data/yapim.json", encoding="utf-8")))  # yapim.py üretir
 json.dump(alt, open(f"{CIK}/altlik.json", "w"), ensure_ascii=False, separators=(",", ":"))
 for n in ("hat", "altlik"): print(n, round(os.path.getsize(f"{CIK}/{n}.json") / 1e3), "kB")
 print(len(yer), "yer,", yer[:4])

@@ -40,5 +40,6 @@ export const STATION_POINTS = STATIONS.map(s => {
 export const SCENE = {
   komsu: polygons(BASE.komsu), turkiye: polygons(BASE.turkiye), gol: polygons(BASE.gol),
   il: lines(BASE.il.map(decode)), nehir: lines(BASE.nehir.map(decode)), ray: lines(BASE.ray.map(decode)),
+  yapim: lines(BASE.yapim.map(y => ({ lon: y.cizgi.map(p => p[0]), lat: y.cizgi.map(p => p[1]) }))),
   yht: lines(whole), tunel: lines(whole.flatMap(r => r.tunnels.map(t => slice(r, t[0], t[1])))),
 };

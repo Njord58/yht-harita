@@ -1,7 +1,7 @@
 import type { Source } from './types.ts';
 
 /** Tarayıcı GPS'i. expo-location web'de yüksek doğruluk istemediği için doğrudan tarayıcıya sorulur. */
-export function createGpsSource(): Source {
+export function createGpsSource(_service = true): Source {
   let id: number | null = null;
   return {
     now: () => Date.now() / 1000,

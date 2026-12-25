@@ -3,6 +3,7 @@ import type { SkPath } from '@shopify/react-native-skia';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
+import { warnNow } from './core/bilet';
 import { estimate, type Eta } from './core/eta';
 import { inTunnel, pointAt } from './core/geo';
 import { buildProfile } from './core/speedProfile';
@@ -19,11 +20,17 @@ import { slicePath, tunnelPath } from './map/scene';
 import { toWorld } from './map/world';
 import { createGpsSource } from './sources/gps';
 import { createSimulatedSource, createTrain } from './sources/simulated';
+import { warn } from './uyar';
 
-export type TripConfig = { service: string; back: boolean; train: string; stops: string[]; source: 'gps' | 'sahte'; seed: number; /** yarım kalan yolculuk */ resume?: { meta: Meta | null; k: number } };
+export type TripConfig = {
+  service: string; back: boolean; train: string; stops: string[]; source: 'gps' | 'sahte'; seed: number;
+  /** inilecek durak */ getOff: string; /** biletteki varış saati, gece yarısından beri dakika */ ticket: number | null;
+  /** yarım kalan yolculuk */ resume?: { meta: Meta | null; k: number; warned: boolean };
+};
 export type Snapshot = {
   now: number; mode: Mode; s: number; v: number; next: number; atStop: boolean; tunnel: boolean; etas: Eta[];
   /** GPS seçilen hattın dışını gösteriyor; o yere uyan seferler */ off: Match[] | null;
+  /** İniş uyarısı verildi */ warned: boolean;
   /** Son GPS ölçümünden bu yana geçen süre (sn) */ silent: number;
 };
 export type Ahead = { text: string } | null;
@@ -34,11 +41,11 @@ const RESUME = 1800; // bundan eski yarım yolculuk sürdürülmez (sn)
 /** Uygulama yolculuk sürerken kapandıysa ayarını geri verir. */
 export function interrupted(): TripConfig | null {
   try {
-    const x = JSON.parse(loadText() ?? 'null') as { config: TripConfig; meta: Meta | null; k: number; at: number } | null;
+    const x = JSON.parse(loadText() ?? 'null') as { config: TripConfig; meta: Meta | null; k: number; at: number; warned?: boolean } | null;
     if (!x || Date.now() / 1000 - x.at > RESUME) return null;
     const svc = SERVICES.find(s => s.id === x.config.service);
-    if (!svc || !TRAINS[x.config.train] || x.config.stops.length < 2 || !x.config.stops.every(id => svc.stops.includes(id))) return null;
-    return { ...x.config, resume: { meta: x.meta, k: x.k } };
+    if (!svc || !TRAINS[x.config.train] || x.config.stops.length < 2 || !x.config.stops.every(id => svc.stops.includes(id)) || !x.config.stops.includes(x.config.getOff)) return null;
+    return { ...x.config, resume: { meta: x.meta, k: x.k, warned: !!x.warned } };
   } catch { return null; }
 }
 
@@ -76,12 +83,13 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
       (first ? createRecording(m) : Promise.resolve()).then(() => append(m, f, e)).then(() => { if (alive) setRecording('acik'); }, () => { if (alive) setRecording('hata'); });
     };
     // Sayfa yenilenir ya da uygulama kapanırsa yolculuk buradan sürer
-    let lastSave = 0;
+    let lastSave = 0, warned = !!config.resume?.warned;
+    const getOff = stops.findIndex(q => q.id === config.getOff);
     const save = () => {
       if (config.source !== 'gps') return;
       lastSave = Date.now() / 1000;
       const { resume: _r, ...plain } = config;
-      saveText(JSON.stringify({ config: plain, meta: created ? meta : null, k: Math.round(tracker.state.k * 1000) / 1000, at: lastSave }));
+      saveText(JSON.stringify({ config: plain, meta: created ? meta : null, k: Math.round(tracker.state.k * 1000) / 1000, at: lastSave, warned }));
     };
     save();
     // Son yarım saatte görülen yerler: sefer yanlış seçildiyse doğrusu bunlardan bulunur
@@ -108,6 +116,8 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
         lastEta = now;
         shownEtas.push([Math.round(now), Math.round(s), st.mode, Math.round(st.k * 1000) / 1000, etas.filter(e => !e.here).map(e => [stops[e.stop].id, Math.round(e.t), Math.round(e.err)])]);
       }
+      const left = warnNow(etas, getOff, now, warned);
+      if (left !== null) { warned = true; save(); warn(`${stops[getOff].ad} durağına ${span(left)} kaldı`, 'İnmek için hazırlan.'); }
       const e = etas.find(q => !q.here);
       if (source.notice && (now - lastNotice >= 60 || (e?.stop ?? -1) !== noticeStop)) {
         lastNotice = now; noticeStop = e?.stop ?? -1;
@@ -152,7 +162,7 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
         const s = st.s ?? 0, etas = housekeep(now);
         setSnap({
           now, mode: st.mode, s, v: st.v, next: st.next, tunnel: st.s !== null && inTunnel(route, s), silent: now - st.fixT,
-          atStop: st.s !== null && st.here, etas, off: st.off ? matches ?? [] : null,
+          atStop: st.s !== null && st.here, etas, off: st.off ? matches ?? [] : null, warned,
         });
         if (st.reverse) flip.current();
       }

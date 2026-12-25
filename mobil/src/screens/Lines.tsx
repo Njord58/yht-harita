@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { LINES } from '../data';
+import { BASE, LINES } from '../data';
 import { C } from '../theme';
 import { T } from '../ui';
 
@@ -27,6 +27,14 @@ export function Lines({ onShow }: { onShow(id: string): void }) {
           </Pressable>
         );
       })}
+      <T w="kalin" size={20} style={{ marginTop: 26 }}>Yapımı sürenler</T>
+      <T color={C.soluk} style={{ marginTop: 2, marginBottom: 10 }}>Haritada kesik çizgi. Güzergâh yaklaşıktır, uydu görüntüsünden çizilmedi. Bilgiler Aralık 2026 haberlerinden.</T>
+      {BASE.yapim.map(y => (
+        <Pressable key={y.id} accessibilityRole="button" onPress={() => onShow(y.id)} style={({ pressed }) => [s.row, pressed && { backgroundColor: C.secili }]}>
+          <View style={s.top}><T w="orta" size={17} style={{ flexShrink: 1 }}>{y.ad}</T><T size={14} color={C.soluk}>yaklaşık {y.km} km</T></View>
+          <T size={14} color={C.soluk}>{y.durum}</T>
+        </Pressable>
+      ))}
     </ScrollView>
   );
 }

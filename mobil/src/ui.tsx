@@ -15,9 +15,9 @@ export const Button = ({ label, onPress, kind = 'dolu', style, disabled }: BProp
   </Pressable>
 );
 
-type CProps = { label: string; on: boolean; onPress(): void };
-export const Choice = ({ label, on, onPress }: CProps) => (
-  <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} style={[s.choice, on && { backgroundColor: C.secili, borderColor: C.yht }]}>
+type CProps = { label: string; /** ekran okuyucuya söylenen ad */ name?: string; on: boolean; onPress(): void };
+export const Choice = ({ label, name, on, onPress }: CProps) => (
+  <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={name ?? label} accessibilityState={{ selected: on }} style={[s.choice, on && { backgroundColor: C.secili, borderColor: C.yht }]}>
     <T w="orta" size={14} color={on ? C.yazi : C.soluk}>{label}</T>
   </Pressable>
 );

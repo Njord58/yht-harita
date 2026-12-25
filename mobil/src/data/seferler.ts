@@ -50,6 +50,23 @@ export function matchServices(lines: Record<string, LineData>, trail: { lon: num
   return found.filter(f => f.score >= best - 0.1).sort((a, b) => b.score - a.score || a.len - b.len).slice(0, 3).map(({ service, back }) => ({ service, back }));
 }
 
+/** Sefer seçilmeden: son konum hangi hatta, sıradaki istasyon hangisi? Yön ancak ilerledikçe belli olur. */
+export function whereAmI(lines: Record<string, LineData>, trail: { lon: number; lat: number }[]): { line: string; next: { ad: string; m: number } | null } | null {
+  const p = trail[trail.length - 1];
+  if (!p) return null;
+  let line = '', cross = 250;
+  for (const id of Object.keys(lines)) { const q = project(buildRoute(lines, [seg(id, 0, E)]), p.lon, p.lat); if (q.cross < cross) { cross = q.cross; line = id; } }
+  if (!line) return null;
+  for (const m of matchServices(lines, trail)) {
+    const base = SERVICES.find(x => x.id === m.service)!, { route, stops } = openService(lines, m.back ? reverseService(base) : base);
+    const s = project(route, p.lon, p.lat).s, from = trail.map(q => project(route, q.lon, q.lat)).find(q => q.cross <= 250);
+    if (!from || s - from.s < 200) continue;
+    const n = stops.find(x => x.s > s);
+    if (n) return { line: lines[line].ad, next: { ad: n.ad, m: n.s - s } };
+  }
+  return { line: lines[line].ad, next: null };
+}
+
 export type OpenService = { route: Route; stops: Stop[]; restrictions: Restriction[] };
 
 /** Seferi hazırlar. only verilirse yalnız o duraklarda durulur (ekspres seferler). */

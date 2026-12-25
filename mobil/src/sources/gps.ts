@@ -16,7 +16,8 @@ const session = (notificationTitle: string, notificationBody: string) => Locatio
 // Uygulama yolculuk sürerken kapatıldıysa servis ayarı saklı kalır ve açılışta yeniden başlar; temizle
 if (ANDROID) enqueue(() => Location.stopBackgroundSession()).catch(() => {});
 
-export function createGpsSource(): Source {
+/** service false ise yalnız ekran açıkken ölçer; arka plan servisi ve bildirim açılmaz. */
+export function createGpsSource(service = true): Source {
   let watch: PositionWatchHandle | null = null, stopped = false, running = false;
   return {
     now: () => Date.now() / 1000,
@@ -24,7 +25,7 @@ export function createGpsSource(): Source {
       enqueue(async () => {
         if (stopped) return;
         if (!(await Location.requestForegroundPermissions()).granted) { onError?.('Konum izni verilmedi. Telefon ayarlarından bu uygulamaya konum izni ver.'); return; }
-        if (ANDROID) {
+        if (ANDROID && service) {
           await Location.requestNotificationPermissions().catch(() => {}); // verilmezse yolculuk yine sürer, bildirim görünmez
           if (stopped) return;
           await session('Yolculuk sürüyor', 'Konum bekleniyor.').then(() => { running = true; }, () => onError?.('Arka plan izlemesi açılamadı. Bu yolculukta ekranı açık tut.'));
