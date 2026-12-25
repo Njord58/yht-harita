@@ -76,7 +76,10 @@ def besle():
 time.sleep(30)  # açılış işleri bitsin
 for _ in range(3): adb("shell", "input", "keyevent", "KEYCODE_HOME"); time.sleep(1)
 threading.Thread(target=besle, daemon=True).start()
+# Simge uygulama listesinde, logo açılış ekranında görünüyor mu (ekran görüntüsünden bakılır)
+adb("shell", "input", "swipe", "540", "2000", "540", "600", "300"); time.sleep(3); resim("0-menu")
 adb("shell", "monkey", "-p", PAKET, "-c", "android.intent.category.LAUNCHER", "1")
+for i in range(3): resim(f"0-acilis-{i}")
 bas("Ankara – Eskişehir", 90); bas("İniş Polatlı"); bas("GPS ile başla"); time.sleep(25); resim("1-acik")
 ilk = bildirim(); print("ekran açıkken bildirim:", ilk); durum()
 adb("shell", "dumpsys", "battery", "unplug"); adb("shell", "input", "keyevent", "KEYCODE_SLEEP"); print("ekran kapandı, konum no", sira[0])

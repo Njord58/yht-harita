@@ -31,6 +31,14 @@
     "plugins": [
       "expo-font",
       [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon-on.png",
+          "imageWidth": 288,
+          "backgroundColor": "#0B132B"
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Trenin hat üzerindeki yerini ve varış süresini göstermek için konumun kullanılır. Konum telefondan dışarı gönderilmez.",
