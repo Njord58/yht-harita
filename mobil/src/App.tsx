@@ -14,6 +14,7 @@ import { boundsOf, TURKEY, type Bounds } from './map/world';
 import { About } from './screens/About';
 import { Lines } from './screens/Lines';
 import { Setup } from './screens/Setup';
+import { TrainCard } from './screens/TrainCard';
 import { Trip } from './screens/Trip';
 import { C } from './theme';
 import { useHere } from './useHere';
@@ -81,6 +82,11 @@ function Main() {
 
   const start = (c: TripConfig) => { setConfig(c); setLocating(false); setSpeed(10); setOpen(false); setPicked(null); setFollow(true); setTimeout(() => map.current?.scaleTo(1 / 260), 60); };
   const end = () => { setConfig(null); setOpen(false); setTimeout(() => map.current?.fit(TURKEY), 60); };
+  const [card, setCard] = useState<{ trains: string[]; selected: string; onPick?: (id: string) => void } | null>(null);
+  const closeCard = useCallback(() => setCard(null), []);
+  // Yolda tren değişince takip, telefonda saklanan son durumdan sürer
+  const setTrainTo = (id: string) => setConfig(c => { if (!c) return c; const r = interrupted()?.resume; return { ...c, train: id, resume: r && { ...r, meta: r.meta && { ...r.meta, train: id } } }; });
+  const trains = config ? serviceOf(config.service, config.back).trains : [];
   const showPanel = tab === 'Yolculuk', bottom = showPanel ? panel : 0;
   const mode = snap?.off ? 'GPS, seçilen hattın dışında' : snap && config && snap.mode !== 'bekliyor' ? (snap.mode === 'gps' ? 'GPS' : snap.tunnel ? 'Tahmini, tünel' : `Tahmini, ${Math.round(snap.silent)} sn GPS yok`) : null;
   const eta = picked && snap && trip ? snap.etas.find(e => trip.stops[e.stop].id === picked) : null;
@@ -120,8 +126,8 @@ function Main() {
         {showPanel && (
           <View style={[s.panel, { maxHeight: height * (config ? 0.62 : 0.56) }]} onLayout={e => setPanel(e.nativeEvent.layout.height)}>
             {config && trip
-              ? <Trip snap={snap} stops={trip.stops} error={error} ahead={snap ? ahead(snap.s) : null} open={open} onToggle={() => setOpen(!open)} onEnd={end} onSwitch={m => start({ service: m.service, back: m.back, train: config.train, stops: serviceOf(m.service, m.back).stops, getOff: serviceOf(m.service, m.back).stops.includes(config.getOff) ? config.getOff : serviceOf(m.service, m.back).stops.at(-1)!, ticket: config.ticket, source: 'gps', seed: 0 })} getOff={config.getOff} ticket={config.ticket} sim={config.source === 'sahte'} speed={speed} onSpeed={setSpeed} />
-              : <Setup onStart={start} onPreview={id => map.current?.fit(routeBounds(serviceOf(id, false).segments.map(q => q.line)))} />}
+              ? <Trip snap={snap} stops={trip.stops} error={error} ahead={snap ? ahead(snap.s) : null} open={open} onToggle={() => setOpen(!open)} onEnd={end} train={config.train} onCard={trains.length > 1 ? () => setCard({ trains, selected: config.train, onPick: config.source === 'gps' ? setTrainTo : undefined }) : undefined} onSwitch={m => start({ service: m.service, back: m.back, train: config.train, stops: serviceOf(m.service, m.back).stops, getOff: serviceOf(m.service, m.back).stops.includes(config.getOff) ? config.getOff : serviceOf(m.service, m.back).stops.at(-1)!, ticket: config.ticket, source: 'gps', seed: 0 })} getOff={config.getOff} ticket={config.ticket} sim={config.source === 'sahte'} speed={speed} onSpeed={setSpeed} />
+              : <Setup onCard={setCard} onStart={start} onPreview={id => map.current?.fit(routeBounds(serviceOf(id, false).segments.map(q => q.line)))} />}
           </View>
         )}
         {(tab === 'Hatlar' || tab === 'Hakkında') && (
@@ -130,6 +136,7 @@ function Main() {
           </View>
         )}
       </View>
+      {card && <View style={[StyleSheet.absoluteFill, { backgroundColor: C.panel, paddingTop: inset.top, paddingBottom: inset.bottom, zIndex: 5 }]}><View style={s.page}><TrainCard {...card} onClose={closeCard} /></View></View>}
       <View style={[s.tabs, { paddingBottom: inset.bottom }]} accessibilityRole="tablist">
         {TABS.map(t => (
           <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} onPress={() => setTab(t)} style={s.tab}>

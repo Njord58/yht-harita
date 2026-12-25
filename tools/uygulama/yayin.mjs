@@ -14,7 +14,7 @@ const hash = b => crypto.createHash('sha256').update(b).digest('hex').slice(0, 1
 const put = (name, data) => { fs.writeFileSync(path.join(out, name), data); list.push(name); };
 
 let js = fs.readFileSync(path.join(dir, files[0]), 'utf8');
-js = js.replace(/"(\/assets\/[^"]+\/([^"/]+)\.[0-9a-f]{32}\.ttf)"/g, (_, u, n) => { if (!list.includes(`${n}.ttf`)) put(`${n}.ttf`, fs.readFileSync(path.join(dist, u))); return `"./${n}.ttf"`; });
+js = js.replace(/"(\/assets\/[^"]+\/([^"/]+)\.[0-9a-f]{32}\.(ttf|jpg))"/g, (_, u, n, e) => { if (!list.includes(`${n}.${e}`)) put(`${n}.${e}`, fs.readFileSync(path.join(dist, u))); return `"./${n}.${e}"`; });
 if (js.includes('"/assets/')) throw new Error('Kopyalanmayan dosya kaldı');
 const app = `app-${hash(js)}.js`; put(app, js);
 put('canvaskit.wasm', fs.readFileSync(path.join(dist, 'canvaskit.wasm')));

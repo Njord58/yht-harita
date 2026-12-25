@@ -5,17 +5,20 @@ import { clock, span } from '../core/format';
 import type { Stop } from '../core/geo';
 import type { Match } from '../data/seferler';
 import { C } from '../theme';
-import { Button, Choice, T } from '../ui';
+import { Button, Choice, T, TrainRow } from '../ui';
+import { LOOKS } from '../data/trenkarti';
+import { TRAINS } from '../data/trenler';
 import { serviceOf, type Ahead, type Snapshot } from '../useTrip';
 
 const range = (t: number, e: number) => `${clock(t - e)}–${clock(t + e)}`;
 
 type Props = {
   snap: Snapshot | null; stops: Stop[]; error: string | null; ahead: Ahead; open: boolean; onToggle(): void; onEnd(): void; onSwitch(m: Match): void;
+  /** tren kartı; kartı olmayan trende boş */ train: string; onCard?: () => void;
   getOff: string; ticket: number | null; sim: boolean; speed: number; onSpeed(n: number): void;
 };
 
-export function Trip({ snap, stops, error, ahead, open, onToggle, onEnd, onSwitch, getOff, ticket, sim, speed, onSpeed }: Props) {
+export function Trip({ snap, stops, error, ahead, open, onToggle, onEnd, onSwitch, train, onCard, getOff, ticket, sim, speed, onSpeed }: Props) {
   if (snap?.off) return (
     <View style={s.pad}>
       <T w="kalin" size={20}>Seçtiğin hatta değilsin</T>
@@ -74,6 +77,7 @@ export function Trip({ snap, stops, error, ahead, open, onToggle, onEnd, onSwitc
             <T w="orta" size={14} color={C.soluk} style={{ marginTop: 16 }}>Sahte trenin hızı</T>
             <View style={s.wrap}>{[1, 10, 60].map(n => <Choice key={n} label={`${n} kat`} on={speed === n} onPress={() => onSpeed(n)} />)}</View>
           </>}
+          {onCard && <TrainRow photo={LOOKS[train].dis[0].src} title={`Tren: ${TRAINS[train].ad}, ${TRAINS[train].uretici}`} text="Nasıl anlaşılır, dışı ve içi" onPress={onCard} />}
           <Button label="Yolculuğu bitir" kind="cizgi" onPress={onEnd} style={{ marginTop: 18 }} />
         </ScrollView>
       )}

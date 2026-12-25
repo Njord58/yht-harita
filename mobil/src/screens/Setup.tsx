@@ -6,12 +6,14 @@ import { STATION } from '../data/duraklar';
 import { SERVICES } from '../data/seferler';
 import { TRAINS } from '../data/trenler';
 import { C, F } from '../theme';
-import { Button, Choice, T } from '../ui';
+import { Button, Choice, T, TrainRow } from '../ui';
+import { LOOKS } from '../data/trenkarti';
 import { Records } from './Records';
 import { prepareWarning } from '../uyar';
 import { serviceOf, type TripConfig } from '../useTrip';
 
-export function Setup({ onStart, onPreview }: { onStart(c: TripConfig): void; onPreview(id: string): void }) {
+type Props = { onStart(c: TripConfig): void; onPreview(id: string): void; onCard(c: { trains: string[]; selected: string; onPick(id: string): void }): void };
+export function Setup({ onStart, onPreview, onCard }: Props) {
   const [id, setId] = useState<string | null>(null), [back, setBack] = useState(false), [train, setTrain] = useState('ht80000'), [skip, setSkip] = useState<string[]>([]);
   const [off, setOff] = useState<string | null>(null), [time, setTime] = useState('');
 
@@ -44,6 +46,7 @@ export function Setup({ onStart, onPreview }: { onStart(c: TripConfig): void; on
       {svc.trains.length > 1 && <>
         <T w="orta" size={14} color={C.soluk} style={s.head}>Tren</T>
         <View style={s.wrap}>{svc.trains.map(k => <Choice key={k} label={`${TRAINS[k].ad}, ${TRAINS[k].uretici}`} on={train === k} onPress={() => setTrain(k)} />)}</View>
+        <TrainRow photo={LOOKS[train].dis[0].src} title="Hangi tren olduğunu nasıl anlarsın?" text="Numarasının yeri, dışı ve içi" onPress={() => onCard({ trains: svc.trains, selected: train, onPick: setTrain })} />
       </>}
       <T w="orta" size={14} color={C.soluk} style={s.head}>Duraklar. Biletinde olmayanı dokunup çıkar.</T>
       <View style={s.wrap}>
