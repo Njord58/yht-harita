@@ -48,7 +48,9 @@ def bas(yazi, sure=60):
     while time.time() < son:
         m = re.search(r'(?:text|content-desc)="%s(?:, [^"]*)?"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % re.escape(yazi), ekran())
         if m:
-            a, b, c, d = map(int, m.groups()); adb("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2)); time.sleep(1); return
+            a, b, c, d = map(int, m.groups())
+            if d - b < 60: adb("shell", "input", "swipe", "500", "1900", "500", "1500", "300"); time.sleep(1); continue  # kenarda kırpılmış
+            adb("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2)); time.sleep(1); return
         adb("shell", "input", "swipe", "500", "1900", "500", "1500", "300") if time.time() > son - sure / 2 else time.sleep(1)
     resim("dustu"); teshis(); sys.exit(f"'{yazi}' bulunamadı")
 

@@ -34,7 +34,8 @@ export function Setup({ onStart, onPreview }: { onStart(c: TripConfig): void; on
   const getOff = off && off !== stops[0] && stops.includes(off) ? off : stops[stops.length - 1], ticket = parseClock(time), wrong = time.trim() !== '' && ticket === null;
   const start = (source: 'gps' | 'sahte') => { prepareWarning(); onStart({ service: id, back, train, stops, getOff, ticket, source, seed: Math.floor(Math.random() * 1e6) }); };
   return (
-    <ScrollView contentContainerStyle={s.pad}>
+    <View style={{ flexShrink: 1 }}>
+    <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={s.pad} keyboardShouldPersistTaps="handled">
       <Pressable onPress={() => setId(null)} accessibilityRole="button" style={s.back}><T w="orta" size={14} color={C.yht}>Seferlere dön</T></Pressable>
       <T w="kalin" size={22}>{svc.ad}</T>
       <View style={s.wrap}>
@@ -55,10 +56,13 @@ export function Setup({ onStart, onPreview }: { onStart(c: TripConfig): void; on
       <T w="orta" size={14} color={C.soluk} style={s.head}>{STATION[getOff].ad} için biletindeki varış saati (yazarsan gecikme gösterilir)</T>
       <TextInput value={time} onChangeText={setTime} placeholder="14.05" placeholderTextColor={C.soluk} maxLength={5} keyboardType="numbers-and-punctuation" accessibilityLabel="Biletteki varış saati" style={[s.input, wrong && { borderColor: C.uyari }]} />
       {wrong && <T size={14} color={C.uyari} style={{ marginTop: 4 }}>Saati 14.05 gibi yaz.</T>}
-      <Button label="GPS ile başla" onPress={() => start('gps')} style={{ marginTop: 20 }} />
-      <T size={14} color={C.soluk} style={{ marginTop: 8 }}>{Platform.OS === 'web' ? 'Tarayıcıda ekran açık ve bu sayfa önde kalmalı.' : 'Ekran kapalıyken de sürer. Varış saati bildirimde görünür.'}</T>
-      <Button label="Sahte trenle dene" kind="cizgi" onPress={() => start('sahte')} style={{ marginTop: 10 }} />
+      <T size={14} color={C.soluk} style={{ marginTop: 16 }}>{Platform.OS === 'web' ? 'Tarayıcıda ekran açık ve bu sayfa önde kalmalı.' : 'Ekran kapalıyken de sürer. Varış saati bildirimde görünür.'}</T>
     </ScrollView>
+    <View style={s.foot}>
+      <Button label="GPS ile başla" onPress={() => start('gps')} style={{ flex: 1 }} />
+      <Button label="Sahte trenle dene" kind="cizgi" onPress={() => start('sahte')} />
+    </View>
+    </View>
   );
 }
 const s = StyleSheet.create({
@@ -66,5 +70,6 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 50, borderBottomWidth: 1, borderColor: C.cizgi, paddingHorizontal: 4 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   input: { width: 110, height: 46, borderRadius: 8, borderWidth: 1, borderColor: C.cizgi, color: C.yazi, fontFamily: F.orta, fontSize: 18, paddingHorizontal: 13, marginTop: 10 },
+  foot: { flexDirection: 'row', gap: 10, paddingHorizontal: 18, paddingVertical: 12, borderTopWidth: 1, borderColor: C.cizgi },
   head: { marginTop: 18 }, back: { minHeight: 36, justifyContent: 'center', alignSelf: 'flex-start' },
 });
