@@ -139,7 +139,7 @@ function Main() {
       {card && <View style={[StyleSheet.absoluteFill, { backgroundColor: C.panel, paddingTop: inset.top, paddingBottom: inset.bottom, zIndex: 5 }]}><View style={s.page}><TrainCard {...card} onClose={closeCard} /></View></View>}
       <View style={[s.tabs, { paddingBottom: inset.bottom }]} accessibilityRole="tablist">
         {TABS.map(t => (
-          <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} onPress={() => setTab(t)} style={s.tab}>
+          <Pressable key={t} accessibilityRole="tab" aria-selected={tab === t} onPress={() => setTab(t)} style={s.tab}>
             <View style={[s.bar, tab === t && { backgroundColor: C.sefer }]} />
             <T w="orta" size={14} color={tab === t ? C.yazi : C.soluk}>{t}</T>
           </Pressable>

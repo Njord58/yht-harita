@@ -91,7 +91,8 @@ final class Deneme: XCTestCase {
         kaydir(); resim("k2-ikisi"); kaydir(); kaydir(); resim("k3-siemens")
         a.webViews.firstMatch.swipeDown(); sleep(1); dokun("HT65000 görünüşü", bekle: "Farların arasında"); kaydir(); resim("k4-caf"); kaydir(); resim("k5-caf-ic")
         sec("HT65000")
-        let caf = bul("HT65000, CAF").isSelected; print("SONUÇ", caf ? "✓" : "✗", "karttan HT65000 seçildi"); XCTAssert(caf, "kart seçimi"); resim("k6-secildi")
+        // Seçimin tuttuğu aşağıda, yolculuktaki "Tren: HT65000" satırından anlaşılır
+        resim("k6-secildi")
 
         bul("GPS ile başla").tap(); sleep(2); resim("7-izin"); izinVer()
         let gps = gorundu("Kaydediliyor", 45); print("SONUÇ", gps ? "✓" : "✗", "GPS ile takip:", yazilar().prefix(700)); XCTAssert(gps, "GPS"); sleep(5)

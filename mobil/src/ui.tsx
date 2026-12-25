@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { C, F } from './theme';
 
 type TProps = { children: ReactNode; size?: number; color?: string; w?: keyof typeof F; style?: StyleProp<TextStyle>; lines?: number };
@@ -23,9 +23,12 @@ export const TrainRow = ({ photo, title, text, onPress }: { photo: number; title
   </Pressable>
 );
 
+// react-native-web accessibilityState'i sayfaya yazmaz; tarayıcıda düğmenin seçili hâli aria-pressed ile söylenir
+const chosen = (on: boolean): object => Platform.OS === 'web' ? { 'aria-pressed': on } : { accessibilityState: { selected: on } };
+
 type CProps = { label: string; /** ekran okuyucuya söylenen ad */ name?: string; on: boolean; onPress(): void };
 export const Choice = ({ label, name, on, onPress }: CProps) => (
-  <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={name ?? label} accessibilityState={{ selected: on }} style={[s.choice, on && { backgroundColor: C.secili, borderColor: C.yht }]}>
+  <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={name ?? label} {...chosen(on)} style={[s.choice, on && { backgroundColor: C.secili, borderColor: C.yht }]}>
     <T w="orta" size={14} color={on ? C.yazi : C.soluk}>{label}</T>
   </Pressable>
 );
