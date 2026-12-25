@@ -7,5 +7,6 @@ export type Base = {
   turkiye: number[][][]; komsu: number[][][]; gol: number[][][];
   il: number[][]; nehir: number[][]; ray: number[][];
   yer: [string, number, number, number, number][]; // ad, boylam, enlem, sıra, nüfus
+  ilce: [string, number, number][];
 };
 export const BASE = altlik as unknown as Base;

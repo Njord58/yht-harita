@@ -16,7 +16,7 @@ import { Setup } from './screens/Setup';
 import { Trip } from './screens/Trip';
 import { C } from './theme';
 import { T } from './ui';
-import { serviceOf, useTrip, type TripConfig } from './useTrip';
+import { interrupted, serviceOf, useTrip, type TripConfig } from './useTrip';
 
 const TABS = ['Yolculuk', 'Harita', 'Hatlar', 'Hakkında'] as const;
 type Tab = (typeof TABS)[number];
@@ -53,21 +53,28 @@ const routeBounds = (lines: string[]): Bounds => boundsOf(lines.flatMap(l => LIN
 
 function Main() {
   const inset = useSafeAreaInsets(), { height } = useWindowDimensions();
-  const [tab, setTab] = useState<Tab>('Yolculuk'), [config, setConfig] = useState<TripConfig | null>(null), [speed, setSpeed] = useState(10);
+  const [tab, setTab] = useState<Tab>('Yolculuk'), [config, setConfig] = useState<TripConfig | null>(interrupted), [speed, setSpeed] = useState(10);
   const [follow, setFollow] = useState(true), [open, setOpen] = useState(false), [picked, setPicked] = useState<string | null>(null), [panel, setPanel] = useState(0), [note, setNote] = useState<string | null>(null);
   const map = useRef<MapHandle | null>(null);
   const setMap = useCallback((h: MapHandle) => { map.current = h; }, []);
   const reverse = useCallback(() => {
-    setConfig(c => c && { ...c, back: !c.back, stops: [...c.stops].reverse() });
+    setConfig(c => c && { ...c, back: !c.back, stops: [...c.stops].reverse(), resume: undefined });
     setNote('Tren ters yöne gidiyor, sefer yönü çevrildi.'); setTimeout(() => setNote(null), 6000);
   }, []);
   const { trip, layer, train, done, snap, error, ahead, recording } = useTrip(config, speed, reverse);
+  const resumed = useRef(!!config);
+  useEffect(() => {
+    if (!resumed.current) return;
+    setNote('Yolculuk kaldığı yerden sürüyor.');
+    const a = setTimeout(() => map.current?.scaleTo(1 / 260), 400), b = setTimeout(() => setNote(null), 6000);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, []);
   const onPan = useCallback(() => setFollow(false), []);
 
   const start = (c: TripConfig) => { setConfig(c); setSpeed(10); setOpen(false); setPicked(null); setFollow(true); setTimeout(() => map.current?.scaleTo(1 / 260), 60); };
   const end = () => { setConfig(null); setOpen(false); setTimeout(() => map.current?.fit(TURKEY), 60); };
   const showPanel = tab === 'Yolculuk', bottom = showPanel ? panel : 0;
-  const mode = snap && config && snap.mode !== 'bekliyor' ? (snap.mode === 'gps' ? 'GPS' : snap.tunnel ? 'Tahmini, tünel' : `Tahmini, ${Math.round(snap.silent)} sn GPS yok`) : null;
+  const mode = snap?.off ? 'GPS, seçilen hattın dışında' : snap && config && snap.mode !== 'bekliyor' ? (snap.mode === 'gps' ? 'GPS' : snap.tunnel ? 'Tahmini, tünel' : `Tahmini, ${Math.round(snap.silent)} sn GPS yok`) : null;
   const eta = picked && snap && trip ? snap.etas.find(e => trip.stops[e.stop].id === picked) : null;
 
   return (
@@ -78,7 +85,7 @@ function Main() {
         <MapView train={train} done={done} trip={layer} follow={follow && !!config} onPan={onPan} onStation={setPicked} selected={picked} bottom={bottom} handle={setMap} />
 
         <View pointerEvents="box-none" style={[s.top, { top: inset.top + 12 }]}>
-          {mode && <View style={s.chip}><View style={[s.led, { backgroundColor: snap!.mode === 'gps' ? C.yht : C.sefer }]} /><T w="orta" size={14}>{mode}</T></View>}
+          {mode && <View style={s.chip}><View style={[s.led, { backgroundColor: snap!.mode === 'gps' && !snap!.off ? C.yht : C.sefer }]} /><T w="orta" size={14}>{mode}</T></View>}
           {config?.source === 'sahte' && <View style={s.chip}><T w="orta" size={14} color={C.soluk}>Sahte tren, {speed} kat hızlı</T></View>}
           {recording !== 'yok' && <View style={s.chip}><T w="orta" size={14} color={recording === 'hata' ? C.uyari : C.soluk}>{recording === 'hata' ? 'Kayıt tutulamıyor' : 'Kaydediliyor'}</T></View>}
           {picked && <View style={s.chip}><T w="orta" size={14}>{STATION[picked].ad}{eta ? (eta.here ? ', tren burada' : `, varış ${clock(eta.t)}`) : ''}</T></View>}
@@ -96,7 +103,7 @@ function Main() {
         {showPanel && (
           <View style={[s.panel, { maxHeight: height * (config ? 0.62 : 0.56) }]} onLayout={e => setPanel(e.nativeEvent.layout.height)}>
             {config && trip
-              ? <Trip snap={snap} stops={trip.stops} error={error} ahead={snap ? ahead(snap.s) : null} open={open} onToggle={() => setOpen(!open)} onEnd={end} sim={config.source === 'sahte'} speed={speed} onSpeed={setSpeed} />
+              ? <Trip snap={snap} stops={trip.stops} error={error} ahead={snap ? ahead(snap.s) : null} open={open} onToggle={() => setOpen(!open)} onEnd={end} onSwitch={m => start({ service: m.service, back: m.back, train: config.train, stops: serviceOf(m.service, m.back).stops, source: 'gps', seed: 0 })} sim={config.source === 'sahte'} speed={speed} onSpeed={setSpeed} />
               : <Setup onStart={start} onPreview={id => map.current?.fit(routeBounds(serviceOf(id, false).segments.map(q => q.line)))} />}
           </View>
         )}

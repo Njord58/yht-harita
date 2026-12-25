@@ -2,18 +2,27 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { clock, span } from '../core/format';
 import type { Stop } from '../core/geo';
+import type { Match } from '../data/seferler';
 import { C } from '../theme';
 import { Button, Choice, T } from '../ui';
-import type { Ahead, Snapshot } from '../useTrip';
+import { serviceOf, type Ahead, type Snapshot } from '../useTrip';
 
 const range = (t: number, e: number) => `${clock(t - e)}–${clock(t + e)}`;
 
 type Props = {
-  snap: Snapshot | null; stops: Stop[]; error: string | null; ahead: Ahead; open: boolean; onToggle(): void; onEnd(): void;
+  snap: Snapshot | null; stops: Stop[]; error: string | null; ahead: Ahead; open: boolean; onToggle(): void; onEnd(): void; onSwitch(m: Match): void;
   sim: boolean; speed: number; onSpeed(n: number): void;
 };
 
-export function Trip({ snap, stops, error, ahead, open, onToggle, onEnd, sim, speed, onSpeed }: Props) {
+export function Trip({ snap, stops, error, ahead, open, onToggle, onEnd, onSwitch, sim, speed, onSpeed }: Props) {
+  if (snap?.off) return (
+    <View style={s.pad}>
+      <T w="kalin" size={20}>Seçtiğin hatta değilsin</T>
+      <T color={C.soluk} style={{ marginTop: 4, marginBottom: 14 }}>{snap.off.length ? 'Haritadaki nokta gerçek yerin. Bulunduğun yerden şu seferler geçiyor:' : 'Haritadaki nokta gerçek yerin. Yakınında hızlı tren hattı yok; tren hatta girince takip başlar.'}</T>
+      {snap.off.map(m => <Button key={m.service} label={serviceOf(m.service, m.back).ad} onPress={() => onSwitch(m)} style={{ marginBottom: 10 }} />)}
+      <Button label="Yolculuğu bitir" kind="cizgi" onPress={onEnd} />
+    </View>
+  );
   if (!snap || snap.mode === 'bekliyor') return (
     <View style={s.pad}>
       <T w="kalin" size={20}>{error ? 'Konum yok' : 'Konum bekleniyor'}</T>
@@ -25,7 +34,7 @@ export function Trip({ snap, stops, error, ahead, open, onToggle, onEnd, sim, sp
   const over = here && here.stop === stops.length - 1;
   return (
     <View style={{ flexShrink: 1 }}>
-      <Pressable onPress={onToggle} accessibilityRole="button" accessibilityLabel={open ? 'Durak listesini kapat' : 'Durak listesini aç'} style={s.pad}>
+      <Pressable onPress={onToggle} accessibilityRole="button" accessibilityLabel={`${open ? 'Durak listesini kapat' : 'Durak listesini aç'}, ${over ? 'yolculuk bitti' : `sıradaki durak ${stops[target.stop].ad}, varış ${clock(target.t)}`}`} style={s.pad}>
         <View style={s.grip} />
         <T size={14} color={C.soluk}>{over ? 'Yolculuk bitti' : here ? `${stops[here.stop].ad} durağında, sıradaki` : 'Sıradaki durak'}</T>
         <View style={s.main}>

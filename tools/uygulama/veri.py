@@ -67,6 +67,7 @@ def sikistir(lon, lat):
     a = np.round(np.c_[lon, lat] * 1e6).astype(int); a[1:] = np.diff(a, axis=0); return a.ravel().tolist()
 
 
+EGIM = json.load(open(f"{KOK}/data/egim.json"))  # egim.py üretir
 hat, hepsi = {}, []
 for f, tablo in HIZ.items():
     d, xy, t = oku(f"{KOK}/data/hatlar/{f}.noktalar.json"); q, c, tn = ornekle(xy, t, 25)
@@ -79,7 +80,7 @@ for f, tablo in HIZ.items():
     s = np.r_[0, np.flatnonzero(np.diff(tn.astype(int))) + 1, len(q) - 1]
     i = np.unique(np.r_[dp(c, 1.5), s])
     hat[f] = dict(ad=d["ad"], m=int(round(q[-1])), p=sikistir(lon[i], lat[i]),
-                  tunel=[[int(q[a]), int(q[b])] for a, b in zip(s[:-1], s[1:]) if tn[a]], hiz=basamak(q, v))
+                  tunel=[[int(q[a]), int(q[b])] for a, b in zip(s[:-1], s[1:]) if tn[a]], hiz=basamak(q, v), egim=EGIM[f])
     hepsi.append(LineString(np.c_[lon, lat][::8]))
     print(f"{f:20} {q[-1] / 1000:6.1f} km  {len(i):5} nokta  {len(hat[f]['hiz']):4} hız basamağı")
 json.dump(hat, open(f"{CIK}/hat.json", "w"), ensure_ascii=False, separators=(",", ":"))
@@ -110,7 +111,8 @@ gol = gol.difference(kutu)
 kara = tr.simplify(.0015).difference(kutu).union(kutu.difference(su)).buffer(1e-6)
 alt = dict(turkiye=alan(kara, .00012, 1e-6), komsu=[x for p, g in ul if p["ADM0_A3"] != "TUR" for x in alan(g, .012, 2e-3)],
            il=[yz(g.coords) for g in ln(ic.simplify(.0025)) if g.length > .02], gol=alan(gol, .0015, 2e-4),
-           nehir=[yz(g.coords) for g in neh], ray=[yz(g.coords) for g in ray], yer=yer)
+           nehir=[yz(g.coords) for g in neh], ray=[yz(g.coords) for g in ray], yer=yer,
+           ilce=json.load(open(f"{KOK}/data/ilceler.json", encoding="utf-8")))  # ilce.py üretir
 json.dump(alt, open(f"{CIK}/altlik.json", "w"), ensure_ascii=False, separators=(",", ":"))
 for n in ("hat", "altlik"): print(n, round(os.path.getsize(f"{CIK}/{n}.json") / 1e3), "kB")
 print(len(yer), "yer,", yer[:4])

@@ -1,7 +1,7 @@
 // Hat geometrisi. Konum tek sayıdır: güzergâh boyunca ilerleme (metre).
 
 /** Üretilen hat verisi (tools/uygulama/veri.py). p: 1e-6 derece, farklar hâlinde lon,lat. */
-export type LineData = { ad: string; m: number; p: number[]; tunel: number[][]; hiz: number[][] };
+export type LineData = { ad: string; m: number; p: number[]; tunel: number[][]; hiz: number[][]; /** [metre, binde eğim]; hat yönünde çıkış artı */ egim?: number[][] };
 /** Bir hattın [from, to] metre aralığı; from > to ise ters yönde gidilir. */
 export type Segment = { line: string; from: number; to: number };
 export type Stop = { id: string; ad: string; s: number; dwell: number };
@@ -11,6 +11,8 @@ export type Route = {
   tunnels: [number, number][];
   /** Hız tavanları: [başlangıç, bitiş, km/sa]. */
   limits: [number, number, number][];
+  /** Eğim: [başlangıç, bitiş, binde]; gidiş yönünde çıkış artı. Uydu yükseklik verisinden tahmin. */
+  grades: [number, number, number][];
 };
 export type Projection = { s: number; cross: number };
 
@@ -47,12 +49,13 @@ function wholeLine(d: LineData): Route {
     lon, lat, cum: cum.map(c => c * k), len: d.m,
     tunnels: d.tunel.map(t => [t[0], t[1]]),
     limits: d.hiz.map((h, i) => [h[0], i + 1 < d.hiz.length ? d.hiz[i + 1][0] : d.m, h[1]]),
+    grades: (d.egim ?? []).map((h, i, a) => [h[0], i + 1 < a.length ? a[i + 1][0] : d.m, h[1]]),
   };
 }
 
 /** Hat parçalarını uç uca ekleyip tek güzergâh yapar. */
 export function buildRoute(lines: Record<string, LineData>, segments: Segment[]): Route {
-  const r: Route = { lon: [], lat: [], cum: [], len: 0, tunnels: [], limits: [] };
+  const r: Route = { lon: [], lat: [], cum: [], len: 0, tunnels: [], limits: [], grades: [] };
   for (const seg of segments) {
     const L = wholeLine(lines[seg.line]);
     const from = Math.min(L.len, seg.from), to = Math.min(L.len, seg.to);
@@ -70,8 +73,9 @@ export function buildRoute(lines: Record<string, LineData>, segments: Segment[])
     };
     const tn = L.tunnels.map(t => clip(t[0], t[1])).filter(x => x !== null);
     const lm = L.limits.map(l => { const c = clip(l[0], l[1]); return c && ([c[0], c[1], l[2]] as [number, number, number]); }).filter(x => x !== null);
-    if (back) { tn.reverse(); lm.reverse(); }
-    r.tunnels.push(...tn); r.limits.push(...lm);
+    const gr = L.grades.map(l => { const c = clip(l[0], l[1]); return c && ([c[0], c[1], back ? -l[2] : l[2]] as [number, number, number]); }).filter(x => x !== null);
+    if (back) { tn.reverse(); lm.reverse(); gr.reverse(); }
+    r.tunnels.push(...tn); r.limits.push(...lm); r.grades.push(...gr);
     r.len = base + hi - lo;
   }
   return r;

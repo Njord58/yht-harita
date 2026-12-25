@@ -34,6 +34,22 @@ export function reverseService(s: Service): Service {
   return { ...s, ad: s.ad.split(' – ').reverse().join(' – '), stops: [...s.stops].reverse(), segments: [...s.segments].reverse().map(g => ({ ...g, from: g.to, to: g.from })) };
 }
 
+export type Match = { service: string; back: boolean };
+/** Görülen konumlardan geçen seferler ve yönleri; en çok uyan önce. trail eskiden yeniye sıralıdır. */
+export function matchServices(lines: Record<string, LineData>, trail: { lon: number; lat: number }[], except?: string): Match[] {
+  if (!trail.length) return [];
+  const found: (Match & { score: number; len: number })[] = [];
+  for (const svc of SERVICES) {
+    if (svc.id === except) continue;
+    const r = buildRoute(lines, svc.segments), on = trail.map(q => project(r, q.lon, q.lat)).filter(q => q.cross <= 250), last = on[on.length - 1];
+    // Şu an bulunulan yer seferin üstünde olmalı
+    if (!last || project(r, trail[trail.length - 1].lon, trail[trail.length - 1].lat).cross > 250) continue;
+    found.push({ service: svc.id, back: last.s < on[0].s - 200, score: on.length / trail.length, len: r.len });
+  }
+  const best = Math.max(0, ...found.map(f => f.score));
+  return found.filter(f => f.score >= best - 0.1).sort((a, b) => b.score - a.score || a.len - b.len).slice(0, 3).map(({ service, back }) => ({ service, back }));
+}
+
 export type OpenService = { route: Route; stops: Stop[]; restrictions: Restriction[] };
 
 /** Seferi hazırlar. only verilirse yalnız o duraklarda durulur (ekspres seferler). */

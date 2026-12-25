@@ -11,11 +11,12 @@ export function estimate(st: TrackerState, stops: Stop[], profile: Profile): Eta
   if (st.s === null) return [];
   const out: Eta[] = [], now = st.tick, last = stops.length - 1;
   let i = st.next, s = st.s, t = now, far = 0;
-  if (st.dwell > 0 || (st.v < 1 && Math.abs(stops[i].s - s) < 150)) {
+  if (st.here) {
     out.push({ stop: i, t, err: 0, here: true });
     if (i === last) return out;
-    t += st.dwell > 0 ? st.dwell : 15;
-    s = stops[i].s; i++;
+    // Kalan bekleme. İlk durakta kaç dakikadır beklendiği bilinmez; hemen kalkacak sayılır.
+    t += st.dwell > 0 ? st.dwell : i === 0 ? 15 : Math.max(15, stops[i].dwell - (now - st.since));
+    s = Math.max(s, stops[i].s); i++;
   } else {
     // Olağandan yavaşsak yeniden hızlanmanın bedeli (0,35 m/s² ortalama ivme varsayımı)
     const u = profile.speedAt(s), gap = u - st.v;

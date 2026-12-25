@@ -10,23 +10,37 @@ import { clock, span } from './core/format';
 import { toRow, type EtaRow, type FixRow } from './core/recording';
 import { createTracker, type Mode } from './core/tracker';
 import { LINES } from './data';
-import { openService, reverseService, SERVICES, type OpenService } from './data/seferler';
+import { matchServices, openService, reverseService, SERVICES, type Match, type OpenService } from './data/seferler';
 import { TRAINS } from './data/trenler';
 import { append, createRecording, RECORDING, type Meta } from './kayit';
+import { loadText, saveText } from './kalici';
 import type { TrainShape, TripLayer } from './map/MapView';
 import { slicePath, tunnelPath } from './map/scene';
 import { toWorld } from './map/world';
 import { createGpsSource } from './sources/gps';
 import { createSimulatedSource, createTrain } from './sources/simulated';
 
-export type TripConfig = { service: string; back: boolean; train: string; stops: string[]; source: 'gps' | 'sahte'; seed: number };
+export type TripConfig = { service: string; back: boolean; train: string; stops: string[]; source: 'gps' | 'sahte'; seed: number; /** yarım kalan yolculuk */ resume?: { meta: Meta | null; k: number } };
 export type Snapshot = {
   now: number; mode: Mode; s: number; v: number; next: number; atStop: boolean; tunnel: boolean; etas: Eta[];
+  /** GPS seçilen hattın dışını gösteriyor; o yere uyan seferler */ off: Match[] | null;
   /** Son GPS ölçümünden bu yana geçen süre (sn) */ silent: number;
 };
 export type Ahead = { text: string } | null;
 
 export const serviceOf = (id: string, back: boolean) => { const s = SERVICES.find(x => x.id === id)!; return back ? reverseService(s) : s; };
+
+const RESUME = 1800; // bundan eski yarım yolculuk sürdürülmez (sn)
+/** Uygulama yolculuk sürerken kapandıysa ayarını geri verir. */
+export function interrupted(): TripConfig | null {
+  try {
+    const x = JSON.parse(loadText() ?? 'null') as { config: TripConfig; meta: Meta | null; k: number; at: number } | null;
+    if (!x || Date.now() / 1000 - x.at > RESUME) return null;
+    const svc = SERVICES.find(s => s.id === x.config.service);
+    if (!svc || !TRAINS[x.config.train] || x.config.stops.length < 2 || !x.config.stops.every(id => svc.stops.includes(id))) return null;
+    return { ...x.config, resume: { meta: x.meta, k: x.k } };
+  } catch { return null; }
+}
 
 export function useTrip(config: TripConfig | null, speed: number, onReverse: () => void) {
   const train = useSharedValue<TrainShape | null>(null), done = useSharedValue<SkPath | null>(null);
@@ -44,15 +58,15 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
 
   useEffect(() => {
     setSnap(null); setError(null); setRecording('yok'); train.value = null; done.value = null;
-    if (!trip || !config) return;
-    const { route, stops, profile, model } = trip, tracker = createTracker(route, stops, profile);
+    if (!trip || !config) { saveText(null); return; }
+    const { route, stops, profile, model } = trip, tracker = createTracker(route, stops, profile, config.resume?.k);
     const source = config.source === 'gps' ? createGpsSource() : createSimulatedSource(createTrain(route, stops, profile, config.seed, stops[0].s), () => rate.current);
     let raf = 0, shown: number | null = null, lastSnap = 0, lastDone = -1e9, alive = true;
 
     // Gerçek yolculuk kendiliğinden kaydedilir: ham ölçümler ve dakikada bir ekrandaki tahmin
     const rec = config.source === 'gps' && RECORDING, start = Date.now() / 1000;
-    const meta: Meta = { surum: 1, id: `${Math.round(start)}-${config.service}`, service: config.service, back: config.back, train: config.train, stops: config.stops, start, end: start, count: 0 };
-    let fixes: FixRow[] = [], shownEtas: EtaRow[] = [], lastEta = 0, lastWrite = start, created = false;
+    const meta: Meta = config.resume?.meta ? { ...config.resume.meta } : { surum: 1, id: `${Math.round(start)}-${config.service}`, service: config.service, back: config.back, train: config.train, stops: config.stops, start, end: start, count: 0 };
+    let fixes: FixRow[] = [], shownEtas: EtaRow[] = [], lastEta = 0, lastWrite = start, created = !!config.resume?.meta;
     const flush = () => {
       if (!rec || !fixes.length) return;
       const f = fixes, e = shownEtas;
@@ -61,14 +75,34 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
       created = true;
       (first ? createRecording(m) : Promise.resolve()).then(() => append(m, f, e)).then(() => { if (alive) setRecording('acik'); }, () => { if (alive) setRecording('hata'); });
     };
-    const hidden = AppState.addEventListener('change', st => { if (st !== 'active') flush(); });
+    // Sayfa yenilenir ya da uygulama kapanırsa yolculuk buradan sürer
+    let lastSave = 0;
+    const save = () => {
+      if (config.source !== 'gps') return;
+      lastSave = Date.now() / 1000;
+      const { resume: _r, ...plain } = config;
+      saveText(JSON.stringify({ config: plain, meta: created ? meta : null, k: Math.round(tracker.state.k * 1000) / 1000, at: lastSave }));
+    };
+    save();
+    // Son yarım saatte görülen yerler: sefer yanlış seçildiyse doğrusu bunlardan bulunur
+    let trail: { t: number; lon: number; lat: number }[] = [], matches: Match[] | null = null, lastMatch = 0;
+    const look = () => {
+      const o = tracker.state.off, now = Date.now() / 1000;
+      if (!o) { matches = null; return; }
+      if (matches && now - lastMatch < 30) return;
+      lastMatch = now; matches = matchServices(LINES, [...trail, o], config.service);
+    };
+    const hidden = AppState.addEventListener('change', st => { if (st !== 'active') { flush(); save(); } });
 
     // Arka planda ekran döngüsü durur; kayıt ve bildirim bu yüzden ölçüm geldikçe de yürütülür
     let lastNotice = 0, noticeStop = -1;
     const housekeep = (now: number): Eta[] => {
       const st = tracker.state;
       if (rec && Date.now() / 1000 - lastWrite > 10) flush();
-      if (st.s === null) return [];
+      if (Date.now() / 1000 - lastSave > 10) save();
+      look();
+      if (st.off && source.notice && now - lastNotice >= 60) { lastNotice = now; noticeStop = -2; source.notice('Seçtiğin hatta değilsin', 'Doğru seferi seçmek için uygulamayı aç.'); }
+      if (st.s === null || st.off) return [];
       const s = st.s, etas = estimate(st, stops, profile);
       if (rec && now - lastEta >= 60) {
         lastEta = now;
@@ -85,7 +119,9 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
 
     source.start(f => {
       // Hat üstünde hiç görülmediyse kaydedilmez: evde açılan ekran kayıt üretmesin
-      if (!alive || !(tracker.fix(f) || tracker.state.s !== null)) return;
+      if (!alive) return;
+      if ((f.acc ?? 0) <= 100 && f.t - (trail[trail.length - 1]?.t ?? 0) >= 20) trail = [...trail.slice(-89), { t: f.t, lon: f.lon, lat: f.lat }];
+      if (!(tracker.fix(f) || tracker.state.s !== null)) return;
       if (rec) fixes.push(toRow(f));
       if (AppState.currentState !== 'active') housekeep(f.t);
       else setError(null);
@@ -96,7 +132,10 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
       raf = requestAnimationFrame(frame);
       source.poll();
       const now = source.now(), st = tracker.tick(now), real = Date.now();
-      if (st.s !== null) {
+      if (st.off) {
+        const [x, y] = toWorld(st.off.lon, st.off.lat);
+        shown = null; train.value = { x, y, cars: [], blur: null };
+      } else if (st.s !== null) {
         // Düzeltmeler ekranda sıçrama değil kısa bir kayma olarak görünür
         shown = shown === null || Math.abs(st.s - shown) > 3000 ? st.s : shown + (st.s - shown) * 0.12;
         const [x, y] = toWorld(...pointAt(route, shown)), cars: number[] = [], len = model.boy / model.vagon;
@@ -113,7 +152,7 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
         const s = st.s ?? 0, etas = housekeep(now);
         setSnap({
           now, mode: st.mode, s, v: st.v, next: st.next, tunnel: st.s !== null && inTunnel(route, s), silent: now - st.fixT,
-          atStop: st.s !== null && st.v < 1 && Math.abs(stops[st.next].s - s) < 150, etas,
+          atStop: st.s !== null && st.here, etas, off: st.off ? matches ?? [] : null,
         });
         if (st.reverse) flip.current();
       }

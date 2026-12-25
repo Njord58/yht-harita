@@ -4,7 +4,8 @@ import { applyGlitches, type Glitch } from '../sources/glitch.ts';
 import { createTrain } from '../sources/simulated.ts';
 import { estimate } from './eta.ts';
 import { pointAt } from './geo.ts';
-import { open, pct } from './testkit.ts';
+import { matchServices } from '../data/seferler.ts';
+import { LINES, open, pct } from './testkit.ts';
 import { createTracker } from './tracker.ts';
 
 type Row = { t: number; real: number; s: number; sigma: number; mode: string };
@@ -107,4 +108,45 @@ test('30 dk uzaktaki durağa varış tahmini ortanca 3 dk içinde (sahte tren)',
   }
   console.log(`  ${err.length} tahmin: ortanca ${(pct(err, .5) / 60).toFixed(1)} dk, %90 ${(pct(err, .9) / 60).toFixed(1)} dk; payın içinde %${(100 * inside / err.length).toFixed(0)}`);
   assert.ok(err.length > 50 && pct(err, .5) <= 180);
+});
+
+test('durağa girerken ve durakta beklerken son durağın saati sıçramaz', () => {
+  let prev: number | null = null, was = false, seen = 0, worst = 0;
+  drive('ank-ist', 3, [], (t, k, train) => {
+    const e = estimate(k.state, open_ist.stops, open_ist.profile), end = e[e.length - 1], here = !!e[0]?.here;
+    if (prev !== null && here && !was && train.s > 1000 && end) { seen++; worst = Math.max(worst, Math.abs(end.t - prev)); }
+    prev = end?.t ?? null; was = here;
+  });
+  assert.ok(seen >= 10 && worst < 25, `${seen} durak, en çok ${worst.toFixed(0)} sn`);
+});
+const open_ist = open('ank-ist');
+
+test('durak noktasından 200 m uzakta duran tren durakta sayılır, kalkınca sıradakine geçilir', () => {
+  const o = open('ank-ist'), i = o.stops.findIndex(x => x.id === 'eskisehir');
+  for (const d of [-200, -100, 100, 200]) {
+    const k = createTracker(o.route, o.stops, o.profile), at = (t: number, s: number, v: number) => { const [lon, lat] = pointAt(o.route, s); k.fix({ t, lon, lat, v, acc: 10 }); };
+    for (let t = 1; t < 60; t++) at(t, o.stops[i].s + d, 0);
+    assert.ok(k.state.here && k.state.next === i, `${d}`);
+    const left = estimate(k.state, o.stops, o.profile);
+    assert.ok(left[0].here && left[1].stop === i + 1);
+    for (let t = 60; t < 70; t++) at(t, o.stops[i].s + d + 5 * (t - 59), 5);
+    assert.ok(!k.state.here && k.state.next === i + 1, `${d} kalkış`);
+  }
+});
+
+test('başka hatta giden tren: seçilen hat boyunca ilerletilmez, doğru sefer ve yön önerilir', () => {
+  const o = open('ank-esk'), other = open('ank-kon'), k = createTracker(o.route, o.stops, o.profile), trail: { lon: number; lat: number }[] = [];
+  for (let t = 1; t < 1200; t++) {
+    const [lon, lat] = pointAt(other.route, 85000 + 60 * t);
+    k.fix({ t, lon, lat, v: 60, acc: 10 }); k.tick(t);
+    if (t % 20 === 0) trail.push({ lon, lat });
+  }
+  assert.ok(k.state.off);
+  const m = matchServices(LINES, trail, 'ank-esk');
+  assert.equal(m[0].service, 'ank-kon'); assert.equal(m[0].back, false);
+  assert.equal(matchServices(LINES, [...trail].reverse(), 'ank-esk')[0].back, true);
+  const frozen = k.state.s; k.tick(5000); assert.equal(k.state.s, frozen);
+  const [lon, lat] = pointAt(o.route, frozen!); // hatta geri dönünce takip sürer
+  for (let t = 5001; t < 5010; t++) k.fix({ t, lon, lat, v: 0, acc: 10 });
+  assert.equal(k.state.off, null);
 });

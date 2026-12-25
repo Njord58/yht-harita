@@ -11,10 +11,19 @@ test('hiçbir yerde tavan aşılmaz, ivme ve fren sınırın içinde kalır, dur
     for (let i = 1; i < p.v.length; i++) {
       assert.ok(p.v[i] <= p.limit[i] + 1e-9);
       const a = (p.v[i] ** 2 - p.v[i - 1] ** 2) / (2 * p.step);
-      assert.ok(a <= tr.kalkis + 1e-6 && a >= -tr.fren - 1e-6, `${s.id} ${i}: ${a}`);
+      assert.ok(a <= tr.kalkis + EGIM && a >= -tr.fren - EGIM, `${s.id} ${i}: ${a}`);
     }
     for (const x of stops) assert.equal(p.v[Math.round(x.s / p.step)], 0, x.ad);
   }
+});
+
+const EGIM = 9.81 * 0.025 + 1e-6; // en dik yerde (binde 25) yokuşun ivmeye katkısı
+
+test('yokuş yukarı daha yavaş, yokuş aşağı daha hızlı; dönüşte işaret değişir', () => {
+  const { route, stops } = open('ank-siv'), t = (g: number) => buildProfile({ ...route, grades: [[0, route.len, g]] }, stops, TRAINS.ht65000).timeAt(route.len);
+  assert.ok(t(12) > t(0) + 60 && t(-12) < t(0));
+  const a = open('ank-siv').route, b = open('ank-siv', true).route, up = (r: typeof a) => r.grades.reduce((q, [x, y, g]) => q + ((y - x) * g) / 1000, 0);
+  assert.ok(Math.abs(up(a) + up(b)) < 1 && up(a) > 250 && up(a) < 500, `${up(a)}`); // Ankara yaklaşık 850 m, Sivas 1.280 m
 });
 
 test('timeAt ve posAt birbirinin tersi', () => {

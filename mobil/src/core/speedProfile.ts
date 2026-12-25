@@ -24,15 +24,16 @@ export type Profile = {
   speedAt(s: number): number;
 };
 
-const STEP = 25;
+const STEP = 25, CRAWL = 1; // m, m/s
 /** Tarifede en kısa sürenin üstüne konan pay. Bilinen sefer süreleriyle ayarlandı (docs/notlar/01-iskelet.md). */
 export const MARGIN = 1.12;
 
-/** Çekiş gücü ve direnç düşülünce kalan ivme (m/s²). */
-export function acceleration(tr: Train, v: number): number {
+const G = 9.81;
+/** Çekiş gücü, direnç ve yokuş (binde) düşülünce kalan ivme (m/s²). Dik yokuşta eksi olabilir: tren hızını koruyamaz. */
+export function acceleration(tr: Train, v: number, grade = 0): number {
   const F = Math.min(tr.kalkis * tr.kutle * 1000, (tr.guc * 1000) / Math.max(v, 1));
   const R = 3000 + 60 * v + 6.5 * v * v; // N, varsayım: Davis tipi direnç
-  return Math.max(0.01, (F - R) / (tr.kutle * 1000));
+  return (F - R) / (tr.kutle * 1000) - (G * grade) / 1000;
 }
 
 export function buildProfile(r: Route, stops: Stop[], train: Train, restrictions: Restriction[] = []): Profile {
@@ -45,10 +46,15 @@ export function buildProfile(r: Route, stops: Stop[], train: Train, restrictions
   for (const [a, b, v] of r.limits) if (v < train.vmax) cap(a, Math.min(r.len, b + train.boy), v);
   for (const q of restrictions) cap(q.from, q.to + train.boy, q.kmh);
 
+  // Düğümdeki eğim, trenin altında kalan boyun ortalaması kadar yumuşatılır
+  const raw = new Array<number>(n + 1).fill(0), grade = new Array<number>(n + 1), w = Math.max(1, Math.round(train.boy / ds));
+  for (const [a, b, g] of r.grades) for (let i = Math.max(0, Math.ceil(a / ds)); i <= Math.min(n, Math.floor(b / ds)); i++) raw[i] = g;
+  for (let i = 0, sum = 0; i <= n; i++) { sum += raw[i] - (i >= w ? raw[i - w] : 0); grade[i] = sum / Math.min(w, i + 1); }
+
   const v = limit.slice();
   for (const s of stops) v[Math.round(s.s / ds)] = 0;
-  for (let i = 1; i <= n; i++) v[i] = Math.min(v[i], Math.sqrt(v[i - 1] ** 2 + 2 * acceleration(train, v[i - 1]) * ds));
-  for (let i = n - 1; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * train.fren * ds));
+  for (let i = 1; i <= n; i++) v[i] = Math.min(v[i], Math.sqrt(Math.max(CRAWL ** 2, v[i - 1] ** 2 + 2 * acceleration(train, v[i - 1], grade[i]) * ds)));
+  for (let i = n - 1; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * (train.fren + (G * grade[i]) / 1000) * ds));
 
   const t = [0];
   for (let i = 1; i <= n; i++) t.push(t[i - 1] + (MARGIN * 2 * ds) / Math.max(0.5, v[i - 1] + v[i]));
