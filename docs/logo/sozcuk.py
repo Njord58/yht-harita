@@ -1,6 +1,6 @@
 from temirka import *
 from stil import font
-from nokta import n_daire
+from nokta import n_igne
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 def harf(p,t,x,y,boy,c,ara=0):
@@ -11,9 +11,9 @@ def harf(p,t,x,y,boy,c,ara=0):
 B8='inter/800ExtraBold/*.ttf';B5='inter/500Medium/*.ttf'
 ALT='TREN YOLCULUK ASİSTANI'
 def sozcuk(c,v,c2,alt=True):
-    """taban y=0, büyük harf boyu ~145 (boy 200). İ'nin noktası düz daire."""
+    """taban y=0, büyük harf boyu ~145 (boy 200). İ'nin noktası küçük konum iğnesi."""
     o,w,yer=harf(B8,'TEMIRKA',0,0,200,c,9)
-    x,e=yer[3];o+=n_daire(round(x+e/2,1),v)
+    x,e=yer[3];o+=n_igne(round(x+e/2,1),v)
     if alt:
         _,w1,_=harf(B5,ALT,0,0,40,c2);n=len(ALT)-1;a,_,_=harf(B5,ALT,3,62,40,c2,(w-8-w1)/n);o+=a
     return o,w

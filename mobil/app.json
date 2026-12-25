@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Demiryolu",
+    "name": "Temirka",
     "slug": "yht-harita",
     "version": "0.1.0",
     "orientation": "portrait",
@@ -14,8 +14,8 @@
     "android": {
       "package": "com.yhtharita.app",
       "adaptiveIcon": {
-        "backgroundColor": "#0C1A24",
-        "foregroundImage": "./assets/icon.png"
+        "backgroundColor": "#0B132B",
+        "foregroundImage": "./assets/icon-on.png"
       },
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",

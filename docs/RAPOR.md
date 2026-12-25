@@ -1,4 +1,4 @@
-# Demiryolu: proje raporu
+# Temirka: proje raporu
 
 React Native (Expo) ve TypeScript ile yazılmış, hızlı tren yolcusu için konum ve varış saati uygulaması.
 

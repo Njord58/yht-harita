@@ -1,4 +1,4 @@
-# Demiryolu (mobil uygulama)
+# Temirka (mobil uygulama)
 
 Expo SDK 58, React Native, TypeScript, Skia. Node 22.18 veya üstü gerekir.
 

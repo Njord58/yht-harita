@@ -10,7 +10,7 @@ if (files.length !== 1) throw new Error(`Tek JS dosyası bekleniyordu: ${files}`
 let js = fs.readFileSync(path.join(dir, files[0]), 'utf8'), n = 0;
 js = js.replace(/"(\/assets\/[^"]+\.ttf)"/g, (_, u) => { n++; return JSON.stringify('data:font/ttf;base64,' + fs.readFileSync(path.join(dist, u)).toString('base64')); });
 const gz = b => zlib.gzipSync(b, { level: 9 }).toString('base64');
-fs.writeFileSync(out, `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>Demiryolu</title>
+fs.writeFileSync(out, `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>Temirka</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>html,body,#root{height:100%;margin:0;background:#0C1A24}body{overflow:hidden}#root{display:flex}#acilis{position:fixed;inset:0;display:grid;place-items:center;color:#9BACB7;font:16px system-ui;z-index:-1}</style></head>
 <body><div id="acilis">Harita açılıyor</div><div id="root"></div>

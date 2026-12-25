@@ -1,4 +1,6 @@
-# Demiryolu
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo/temirka-logo-koyu.svg"><img src="docs/logo/temirka-logo-acik.svg" alt="Temirka, tren yolculuk asistanı" width="420"></picture>
+
+# Temirka
 
 Hızlı trende giderken telefonundan nerede olduğunu, hızını ve sıradaki durağa varış saatini gösteren uygulama. İnternet kesilince de çalışır, tünelde treni hız hesabıyla ilerletir. React Native (Expo) ve TypeScript ile yazıldı; haritası kendi çizimimiz.
 
