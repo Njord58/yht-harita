@@ -12,6 +12,7 @@ exec(open(os.path.join(KOK, "tools/uygulama/cokme.py")).read().split("# ORTAK\n"
 adb("shell", "settings", "put", "global", "hide_error_dialogs", "1"); adb("root"); time.sleep(3); adb("wait-for-device"); print(adb("install", "-r", sys.argv[1]).strip())
 adb("shell", "settings", "put", "system", "screen_off_timeout", "2147483647")
 for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS"): adb("shell", "pm", "grant", PAKET, f"android.permission.{p}")
+time.sleep(40)  # sistem açılış işlerini bitirsin
 bas_t, dur = time.time(), [False]
 
 

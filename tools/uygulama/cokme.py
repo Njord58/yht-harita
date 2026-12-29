@@ -18,7 +18,13 @@ def adb(*a):
 
 
 def ekran():
-    adb("shell", "uiautomator", "dump", "/sdcard/u.xml"); return adb("shell", "cat", "/sdcard/u.xml")
+    for _ in range(4):
+        adb("shell", "uiautomator", "dump", "/sdcard/u.xml"); x = adb("shell", "cat", "/sdcard/u.xml")
+        m = re.search(r'text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+        if "responding" not in x or not m: break
+        print("sistem uyarısı kapatıldı:", re.findall(r'text="([^"]*responding)', x)); a, b, c, d = map(int, m.groups())
+        adb("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2)); time.sleep(3)
+    return x
 
 
 def bas(yazi, sure=40):
@@ -59,6 +65,7 @@ def kayit(yol):
 
 adb("shell", "settings", "put", "global", "hide_error_dialogs", "1"); adb("root"); time.sleep(3); adb("wait-for-device"); print(adb("install", "-r", sys.argv[1]).strip())
 for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS"): adb("shell", "pm", "grant", PAKET, f"android.permission.{p}")
+time.sleep(25)  # sistem açılış işlerini bitirsin
 geo = lambda x, y, v="0": adb("emu", "geo", "fix", f"{x:.6f}", f"{y:.6f}", "900", "8", v)
 geo(*SON); ac(); time.sleep(15); tamam = [sonuc("1-bos-acilis")]
 
