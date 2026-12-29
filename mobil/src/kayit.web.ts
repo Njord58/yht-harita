@@ -1,5 +1,5 @@
 // Yolculuk kaydı deposu (tarayıcı, IndexedDB). Kayıt parça parça yazılır: sayfa kapansa da son 10 saniye dışında kayıp olmaz.
-import type { EtaRow, FixRow, Recording } from './core/recording';
+import { surplus, type EtaRow, type FixRow, type Recording } from './core/recording';
 import type { Meta } from './kayit';
 
 export type { Meta };
@@ -21,6 +21,7 @@ async function run<T>(mode: IDBTransactionMode, f: (t: IDBTransaction) => IDBReq
 export async function createRecording(m: Meta): Promise<void> {
   navigator.storage?.persist?.().catch(() => {}); // tarayıcı yer açmak için silmesin
   await run('readwrite', t => { t.objectStore('yolculuk').put(m); });
+  try { for (const id of surplus((await listRecordings()).map(x => x.id))) await removeRecording(id); } catch { /* silinemezse kayıt yine sürer */ }
 }
 export const append = async (m: Meta, fixes: FixRow[], etas: EtaRow[]): Promise<void> => {
   await run('readwrite', t => { t.objectStore('parca').add({ id: m.id, fixes, etas }); t.objectStore('yolculuk').put(m); });

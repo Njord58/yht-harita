@@ -14,14 +14,17 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { surum: [35, 36] } # Android 15 ve 16
+      matrix:
+        surum: [35, 36] # Android 15 ve 16
+        eski: ['']
+        include: [{ surum: 35, eski: '51866629274' }] # çöken sürüm: nedenin doğrulanması
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: En son derlenen APK'yı indir
         run: |
-          no=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=demiryolu-apk&per_page=1" --jq '.artifacts[0].workflow_run.id')
+          no=${{ matrix.eski }}; [ -n "$no" ] || no=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=demiryolu-apk&per_page=1" --jq '.artifacts[0].workflow_run.id')
           echo "derleme $no"
           gh run download "$no" -n demiryolu-apk -R "$GITHUB_REPOSITORY"
         env: { GH_TOKEN: '${{ github.token }}' }
@@ -37,7 +40,7 @@ jobs:
           profile: pixel_6
           cores: 4
           ram-size: 4096M
-          script: python3 -u tools/uygulama/cokme.py app-release.apk
+          script: python3 -u tools/uygulama/cokme.py app-release.apk ${{ matrix.eski }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'ekranlar-${{ matrix.surum }}', path: '*.png', if-no-files-found: ignore }
+        with: { name: 'ekranlar-${{ matrix.surum }}${{ matrix.eski }}', path: '*.png', if-no-files-found: ignore }

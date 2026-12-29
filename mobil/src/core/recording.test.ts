@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createTrain } from '../sources/simulated.ts';
 import { estimate } from './eta.ts';
-import { analyse, fromRow, toRow, type Recording } from './recording.ts';
+import { analyse, fromRow, guessHead, surplus, toRow, type Recording } from './recording.ts';
+import { SERVICES } from '../data/seferler.ts';
 import { open } from './testkit.ts';
 import { createTracker } from './tracker.ts';
 
@@ -25,4 +26,19 @@ test('kayıt: Bilecik’te binilen trenin varışları, duruşları ve tahmin ha
   for (const s of a.stops) if (s.arrive !== null && s.id !== 'bilecik') assert.ok(Math.abs(s.arrive - real[s.id]) <= 25, `${s.ad}: ${s.arrive - real[s.id]} sn`);
   assert.ok(a.etas.length > 100 && a.gaps.length > 0);
   assert.equal(a.stops.find(s => s.id === 'halkali')!.arrive, null);
+});
+
+test('kayıt: bilgi satırı kaybolursa sefer addan, yön ilk tahminden bulunur', () => {
+  const h = guessHead('1798569796-ank-ist', [[1, 0, 'gps', 1, [['bozuyuk', 2, 1], ['eskisehir', 3, 1]]]], SERVICES)!;
+  assert.deepEqual([h.service, h.back, h.start, h.stops[0], h.train], ['ank-ist', false, 1798569796, 'halkali', 'ht80000']);
+  const r = guessHead('1798569796-ank-ist', [[1, 0, 'gps', 1, [['eskisehir', 2, 1], ['bozuyuk', 3, 1]]]], SERVICES)!;
+  assert.deepEqual([r.back, r.stops[0]], [true, 'ankara']);
+  assert.equal(guessHead('1798569796-yok', [], SERVICES), null);
+  assert.equal(guessHead('bozuk', [], SERVICES), null);
+});
+
+test('kayıt: en eski yolculuklar silinir, tanınmayan ada dokunulmaz', () => {
+  const ids = ['300-ank-ist', 'not', '100-ank-siv', '200-ist-siv'];
+  assert.deepEqual(surplus(ids, 2), ['100-ank-siv']);
+  assert.deepEqual(surplus(ids), []);
 });

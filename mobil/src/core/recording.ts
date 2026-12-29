@@ -18,6 +18,20 @@ export const toRow = (f: Fix): FixRow => [
 ];
 export const fromRow = (r: FixRow): Fix => ({ t: r[0], lon: r[1], lat: r[2], v: r[3], acc: r[4] ?? undefined });
 
+/** Telefonda en çok bu kadar yolculuk saklanır; yenisi başlayınca en eskiler silinir. Seyrek yolculukta zamana göre silmek hepsini götürürdü. */
+export const KEEP = 30;
+/** Silinecek kayıtlar. Kayıt adı başlangıç saniyesiyle başlar; öyle olmayan ada dokunulmaz. */
+export const surplus = (ids: string[], keep = KEEP): string[] => ids.filter(x => /^\d+-/.test(x)).sort((a, b) => parseInt(b, 10) - parseInt(a, 10)).slice(keep);
+
+/** Bilgi satırı kayıp kayıt için: sefer ve başlangıç dosya adından, yön ilk tahmindeki durak sırasından bulunur. Tren modeli bilinmez. */
+export function guessHead(id: string, etas: EtaRow[], services: { id: string; stops: string[]; trains: string[] }[]): Omit<Recording, 'fixes' | 'etas'> | null {
+  const cut = id.indexOf('-'), start = Number(id.slice(0, cut)), svc = services.find(s => s.id === id.slice(cut + 1));
+  if (!svc || !(start > 0)) return null;
+  const seen = (etas.find(e => e[4].length > 1)?.[4] ?? []).map(q => svc.stops.indexOf(q[0]));
+  const back = seen.length > 1 && seen[0] > seen[1];
+  return { surum: 1, id, service: svc.id, back, train: svc.trains[0], stops: back ? [...svc.stops].reverse() : svc.stops, start };
+}
+
 export type StopResult = { id: string; ad: string; arrive: number | null; depart: number | null; dwell: number | null; planned: number };
 export type LegResult = { from: string; to: string; real: number; model: number };
 export type EtaResult = { stop: string; ahead: number; error: number; inside: boolean };

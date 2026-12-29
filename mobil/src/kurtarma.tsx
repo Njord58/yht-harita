@@ -14,7 +14,7 @@ const recordings = (): File[] => {
   try { const d = new Directory(Paths.document, 'yolculuk'); return d.exists ? d.list().filter((f): f is File => f instanceof File).sort((a, b) => (a.name < b.name ? 1 : -1)) : []; } catch { return []; }
 };
 const read = (): Mark | null => { try { const f = markFile(); return f.exists ? (JSON.parse(f.textSync()) as Mark) : null; } catch { return null; } };
-const write = (m: Mark) => { try { markFile().write(JSON.stringify(m)); } catch { /* yer yoksa kurtarma ekranı gelmez, uygulama yine açılır */ } };
+const write = (m: Mark) => { try { markFile().writeSync(JSON.stringify(m)); } catch { /* yer yoksa kurtarma ekranı gelmez, uygulama yine açılır */ } };
 
 /** Açılışta bir kez çağrılır. Kurtarma ekranı gerekiyorsa son hatayı verir, gerekmiyorsa null. */
 export function checkStart(): { hata: string | null } | null {
@@ -52,7 +52,7 @@ export function Rescue({ hata, onOpen }: { hata: string | null; onOpen(): void }
   const run = (p: Promise<void>) => { setNote(null); p.catch(e => setNote(`Gönderilemedi: ${(e as Error)?.message ?? e}`)); };
   const report = () => run(send('temirka-hata.txt', to => {
     let suren = 'yok'; try { if (half().exists) suren = half().textSync(); } catch { suren = 'okunamadı'; }
-    to.write(`${hata ?? 'JavaScript hatası yakalanmadı'}\n\nyarım yolculuk: ${suren}\n\n${files.map(f => `${f.name} ${f.size} bayt`).join('\n')}\n`);
+    to.writeSync(`${hata ?? 'JavaScript hatası yakalanmadı'}\n\nyarım yolculuk: ${suren}\n\n${files.map(f => `${f.name} ${f.size} bayt`).join('\n')}\n`);
   }));
   const open = (close: boolean) => { if (close) try { half().delete(); } catch { /* zaten yok */ } write({ n: 1, hata: null }); watch(); onOpen(); };
   return (

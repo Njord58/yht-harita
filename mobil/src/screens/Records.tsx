@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { span } from '../core/format';
+import { KEEP } from '../core/recording';
 import { listRecordings, removeRecording, shareRecording, type Meta } from '../kayit';
 import { C } from '../theme';
 import { T } from '../ui';
@@ -16,6 +17,7 @@ export function Records() {
   return (
     <View style={{ marginTop: 24 }}>
       <T w="kalin" size={18}>Kayıtlı yolculuklar</T>
+      <T size={14} color={C.soluk} style={{ marginTop: 2 }}>Son {KEEP} yolculuk saklanır, daha eskisi kendiliğinden silinir.</T>
       {list.map(m => (
         <View key={m.id} style={s.row}>
           <View style={{ flex: 1 }}>

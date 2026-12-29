@@ -69,6 +69,13 @@ time.sleep(25)  # sistem açılış işlerini bitirsin
 geo = lambda x, y, v="0": adb("emu", "geo", "fix", f"{x:.6f}", f"{y:.6f}", "900", "8", v)
 geo(*SON); ac(); time.sleep(15); tamam = [sonuc("1-bos-acilis")]
 
+# Başı (bilgi satırı) kaybolmuş kayıt: 29 Aralık'ta gerçek telefonda uygulamayı her açılışta çökertti
+adb("shell", "am", "force-stop", PAKET); m, metin, n = kayit(KISA); yaz(f"yolculuk/{m['id']}.jsonl", metin.split("\n", 1)[1])
+ac(); time.sleep(12); tamam.append(sonuc("1b-bassiz-kayit"))
+if len(sys.argv) > 2: sys.exit("çökme doğrulandı" if not tamam[-1] else "eski sürüm ÇÖKMEDİ")  # yalnız nedeni doğrulamak için
+for _ in range(6): adb("shell", "input", "swipe", "500", "2000", "500", "1200", "200")
+tamam.append("7800 ölçüm" in ekran()); print("başsız kayıt listede:", tamam[-1]); adb("shell", f"rm {VERI}/yolculuk/{m['id']}.jsonl")
+
 # A: telefonda uzun kayıt varken açılış
 adb("shell", "am", "force-stop", PAKET)
 for yol in (KISA, UZUN):
