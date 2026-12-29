@@ -12,6 +12,7 @@ console.log(JSON.stringify([yol('ank-ist',246700,7800),yol('ist-siv',0,36000)]))
 KISA, UZUN = YOL; SON = UZUN["p"][-1]
 
 
+# ORTAK
 def adb(*a):
     r = subprocess.run(["adb", *a], capture_output=True, text=True, errors="replace"); return r.stdout + r.stderr
 
@@ -29,12 +30,6 @@ def bas(yazi, sure=40):
     print("BULUNAMADI:", yazi); return False
 
 
-def yaz(ad, icerik):
-    open("gecici", "w").write(icerik); adb("push", "gecici", "/data/local/tmp/g")
-    uid = adb("shell", "stat", "-c", "%u", f"/data/data/{PAKET}").strip()
-    adb("shell", f"mkdir -p {VERI}/yolculuk && cp /data/local/tmp/g {VERI}/{ad} && chown -R {uid}:{uid} {VERI} && restorecon -R {VERI}")
-
-
 def ac(): adb("logcat", "-c"); adb("shell", "monkey", "-p", PAKET, "-c", "android.intent.category.LAUNCHER", "1")
 
 
@@ -45,6 +40,13 @@ def sonuc(ad):
     if not canli:
         print(adb("logcat", "-d", "-b", "crash")[-7000:]); print(adb("logcat", "-d", "-s", "ReactNativeJS:*", "AndroidRuntime:E", "ActivityManager:W", "lowmemorykiller:*")[-4000:], flush=True)
     return canli
+
+
+# ORTAK
+def yaz(ad, icerik):
+    open("gecici", "w").write(icerik); adb("push", "gecici", "/data/local/tmp/g")
+    uid = adb("shell", "stat", "-c", "%u", f"/data/data/{PAKET}").strip()
+    adb("shell", f"mkdir -p {VERI}/yolculuk && cp /data/local/tmp/g {VERI}/{ad} && chown -R {uid}:{uid} {VERI} && restorecon -R {VERI}")
 
 
 def kayit(yol):
