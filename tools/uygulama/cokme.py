@@ -6,9 +6,10 @@ KOK = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 PAKET, VERI = "com.yhtharita.app", "/data/data/com.yhtharita.app/files"
 YOL = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", f"""
 const {{open}}=await import('{KOK}/mobil/src/core/testkit.ts');const {{pointAt}}=await import('{KOK}/mobil/src/core/geo.ts');
-const o=open('ank-ist'),L=o.route.len;const p=[];for(let s=246700;s<L-15;s+=41)p.push(pointAt(o.route,s));
-console.log(JSON.stringify({{p,stops:o.stops.map(x=>x.id)}}));"""], stderr=subprocess.DEVNULL))
-P = YOL["p"]; SON = P[-1]
+const yol=(id,s0,n)=>{{const o=open(id),L=o.route.len-15,p=[];for(let i=0;i<n;i++)p.push(pointAt(o.route,s0+(L-s0)*i/(n-1)));return {{id,p,stops:o.stops.map(x=>x.id)}}}};
+// Bilecik–Ankara 2 sa 10 dk ve İstanbul–Sivas 10 saat, saniyede bir ölçüm
+console.log(JSON.stringify([yol('ank-ist',246700,7800),yol('ist-siv',0,36000)]));"""], stderr=subprocess.DEVNULL))
+KISA, UZUN = YOL; SON = UZUN["p"][-1]
 
 
 def adb(*a):
@@ -46,9 +47,10 @@ def sonuc(ad):
     return canli
 
 
-def kayit(bas_t, n):
-    m = {"surum": 1, "id": f"{bas_t}-ank-ist", "service": "ank-ist", "back": False, "train": "ht80000", "stops": YOL["stops"], "start": bas_t, "end": bas_t, "count": 0}
-    f = [[bas_t + i, round(x, 6), round(y, 6), 41, 5] for i, (x, y) in enumerate(P)][:n]
+def kayit(yol):
+    bas_t = int(time.time()) - len(yol["p"]) - 60
+    m = {"surum": 1, "id": f"{bas_t}-{yol['id']}", "service": yol["id"], "back": False, "train": "ht80000", "stops": yol["stops"], "start": bas_t, "end": bas_t, "count": 0}
+    f = [[bas_t + i, round(x, 6), round(y, 6), 41, 5] for i, (x, y) in enumerate(yol["p"])]
     s = [json.dumps(m)] + [json.dumps({"fixes": f[i:i + 10], "etas": [[bas_t + i, 300000, "gps", 1, [["ankara", bas_t + 7800, 100]]]] if i % 60 == 0 else []}) for i in range(0, len(f), 10)]
     return m, "\n".join(s) + "\n", len(f)
 
@@ -59,15 +61,16 @@ geo = lambda x, y, v="0": adb("emu", "geo", "fix", f"{x:.6f}", f"{y:.6f}", "900"
 geo(*SON); ac(); time.sleep(15); tamam = [sonuc("1-bos-acilis")]
 
 # A: telefonda uzun kayıt varken açılış
-t0 = int(time.time()) - 8000; m, metin, n = kayit(t0, 99999); print("yapay kayıt", n, "ölçüm", len(metin) // 1024, "KB")
-adb("shell", "am", "force-stop", PAKET); yaz(f"yolculuk/{m['id']}.jsonl", metin)
+adb("shell", "am", "force-stop", PAKET)
+for yol in (KISA, UZUN):
+    m, metin, n = kayit(yol); print("yapay kayıt", m["id"], n, "ölçüm", len(metin) // 1024, "KB"); yaz(f"yolculuk/{m['id']}.jsonl", metin)
 ac(); time.sleep(12)
 if "Kayıtların duruyor" in ekran(): sonuc("2a-kurtarma"); bas("Uygulamayı aç"); time.sleep(12)
 tamam.append(sonuc("2-uzun-kayitla"))
 
-# B: Ankara'da yarım kalan uzun yolculuk sürdürülür, sonra bitirilir
+# B: Sivas'ta yarım kalan uzun yolculuk sürdürülür, sonra bitirilir
 adb("shell", "am", "force-stop", PAKET); m["count"] = n; m["end"] = time.time()
-yaz("suren.json", json.dumps({"config": {"service": "ank-ist", "back": False, "train": "ht80000", "stops": YOL["stops"], "source": "gps", "seed": 1, "getOff": "ankara", "ticket": 1400}, "meta": m, "k": 0.97, "at": time.time(), "warned": True}))
+yaz("suren.json", json.dumps({"config": {"service": UZUN["id"], "back": False, "train": "ht80000", "stops": UZUN["stops"], "source": "gps", "seed": 1, "getOff": "sivas", "ticket": 1400}, "meta": m, "k": 0.97, "at": time.time(), "warned": True}))
 ac()
 for _ in range(12): geo(*SON); time.sleep(1)
 tamam.append(sonuc("3-surdurme"))
@@ -76,6 +79,9 @@ tamam.append(sonuc("4-hattan-uzakta"))
 if not bas("Yolculuğu bitir", 8): bas("Durak listesini aç", 8); bas("Yolculuğu bitir", 8)
 time.sleep(8); tamam.append(sonuc("5-bitince"))
 adb("shell", "am", "force-stop", PAKET); ac(); time.sleep(12); tamam.append(sonuc("6-yeniden"))
+for _ in range(6): adb("shell", "input", "swipe", "500", "2000", "500", "1200", "200")
+time.sleep(1); sayi = [int(x) for x in re.findall(r"(\d+) ölçüm", ekran())]; print("listedeki ölçüm sayıları:", sayi)
+tamam += [any(x >= 36000 for x in sayi), any(x == 7800 for x in sayi), sonuc("6b-liste")]
 # C: işaret dosyası yokken (sürüm ilk kez kurulunca) kurtarma ekranı gelir ve kayıt gönderilir
 if "acilis.json" in adb("shell", f"ls {VERI}"):
     adb("shell", "am", "force-stop", PAKET); adb("shell", f"rm {VERI}/acilis.json"); ac(); time.sleep(8)
