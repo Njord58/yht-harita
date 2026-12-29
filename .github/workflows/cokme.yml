@@ -12,6 +12,9 @@ jobs:
   cokme:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { surum: [35, 36] } # Android 15 ve 16
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,7 +31,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.surum }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -37,4 +40,4 @@ jobs:
           script: python3 -u tools/uygulama/cokme.py app-release.apk
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: ekranlar, path: '*.png', if-no-files-found: ignore }
+        with: { name: 'ekranlar-${{ matrix.surum }}', path: '*.png', if-no-files-found: ignore }
