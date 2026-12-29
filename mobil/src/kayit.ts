@@ -20,7 +20,7 @@ async function read(f: File): Promise<{ meta: Meta; parts: Part[] } | null> {
     if (!line) continue;
     try { const o = JSON.parse(line); if (!meta) meta = o as Meta; else parts.push(o as Part); } catch { /* yarım kalmış son satır */ }
   }
-  if (!meta) return null;
+  if (!meta?.service) return null; // başı bozuk dosya listede yer almaz, dosya silinmez
   const last = parts[parts.length - 1]?.fixes.at(-1);
   return { meta: { ...meta, count: parts.reduce((a, p) => a + p.fixes.length, 0), end: last ? last[0] : meta.start }, parts };
 }
