@@ -5,12 +5,15 @@ import type { TrackerState } from './tracker.ts';
 
 export type Eta = { stop: number; /** varış, saniye */ t: number; /** ± saniye */ err: number; here: boolean };
 
+// Pay, iki gerçek yolculuğun kaydıyla ayarlandı: eski ±'nın içinde kalma %74, bununla %87
+const FLOOR = 60;    // en yakın durakta bile (sn)
+const PER_STOP = 45; // aradaki her durağın beklemesi yolcuya göre değişir; birbirinden bağımsız sayılır (sn)
 const REACH = 40000; // bugünkü temponun etkisi bu mesafede söner (m)
 
 export function estimate(st: TrackerState, stops: Stop[], profile: Profile): Eta[] {
   if (st.s === null) return [];
   const out: Eta[] = [], now = st.tick, last = stops.length - 1;
-  let i = st.next, s = st.s, t = now, far = 0;
+  let i = st.next, s = st.s, t = now, far = 0, waits = 0;
   if (st.here) {
     out.push({ stop: i, t, err: 0, here: true });
     if (i === last) return out;
@@ -29,8 +32,8 @@ export function estimate(st: TrackerState, stops: Stop[], profile: Profile): Eta
       t += (profile.timeAt(e) - profile.timeAt(s)) / k;
       far += e - s; s = e;
     }
-    out.push({ stop: i, t, err: 20 + 0.06 * (t - now) + blur, here: false });
-    t += stops[i].dwell;
+    out.push({ stop: i, t, err: FLOOR + 0.06 * (t - now) + PER_STOP * Math.sqrt(waits) + blur, here: false });
+    t += stops[i].dwell; waits++;
   }
   return out;
 }

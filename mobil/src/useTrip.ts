@@ -9,11 +9,11 @@ import { inTunnel, pointAt } from './core/geo';
 import { buildProfile } from './core/speedProfile';
 import { clock, span } from './core/format';
 import { toRow, type EtaRow, type FixRow } from './core/recording';
-import { createTracker, isCoarse, type Mode } from './core/tracker';
+import { createTracker, isCoarse, type Mode, type TrackerState } from './core/tracker';
 import { LINES } from './data';
 import { matchServices, openService, reverseService, SERVICES, type Match, type OpenService } from './data/seferler';
 import { TRAINS } from './data/trenler';
-import { append, createRecording, RECORDING, type Meta } from './kayit';
+import { append, createRecording, updateRecording, RECORDING, type Meta } from './kayit';
 import { loadText, saveText } from './kalici';
 import type { TrainShape, TripLayer } from './map/MapView';
 import { slicePath, tunnelPath } from './map/scene';
@@ -25,7 +25,7 @@ import { warn } from './uyar';
 export type TripConfig = {
   service: string; back: boolean; train: string; stops: string[]; source: 'gps' | 'sahte'; seed: number;
   /** inilecek durak */ getOff: string; /** biletteki varış saati, gece yarısından beri dakika */ ticket: number | null;
-  /** yarım kalan yolculuk */ resume?: { meta: Meta | null; k: number; warned: boolean };
+  /** yarım kalan yolculuk */ resume?: { meta: Meta | null; k: number; warned: boolean; /** yolda ayar değişti: takip buradan sürer */ at?: { state: TrackerState; now: number } };
 };
 export type Snapshot = {
   now: number; mode: Mode; s: number; v: number; next: number; atStop: boolean; tunnel: boolean; etas: Eta[];
@@ -51,36 +51,40 @@ export function interrupted(): TripConfig | null {
 
 export function useTrip(config: TripConfig | null, speed: number, onReverse: () => void) {
   const train = useSharedValue<TrainShape | null>(null), done = useSharedValue<SkPath | null>(null);
-  const [snap, setSnap] = useState<Snapshot | null>(null), [error, setError] = useState<string | null>(null), [recording, setRecording] = useState<'yok' | 'acik' | 'hata'>('yok');
+  const [last, setSnap] = useState<(Snapshot & { of: unknown }) | null>(null), [error, setError] = useState<string | null>(null), [recording, setRecording] = useState<'yok' | 'acik' | 'hata'>('yok');
   const rate = useRef(speed); rate.current = speed;
   const flip = useRef(onReverse); flip.current = onReverse;
+  const live = useRef<(() => TripConfig['resume']) | null>(null);
 
   const trip = useMemo(() => {
     if (!config) return null;
     const o: OpenService = openService(LINES, serviceOf(config.service, config.back), config.stops);
     const model = TRAINS[config.train];
-    return { ...o, model, profile: buildProfile(o.route, o.stops, model, o.restrictions) };
+    const skipped = openService(LINES, serviceOf(config.service, config.back)).stops.filter(x => !config.stops.includes(x.id));
+    return { ...o, model, skipped, profile: buildProfile(o.route, o.stops, model, o.restrictions, o.paces) };
   }, [config]);
+  const snap = last && last.of === trip ? last : null; // durak listesi değişince eski görüntünün durak numaraları yenisine uymaz
   const layer = useMemo<TripLayer | null>(() => trip && { all: slicePath(trip.route, 0, trip.route.len), tunnels: tunnelPath(trip.route), stops: trip.stops.map(s => s.id) }, [trip]);
 
   useEffect(() => {
-    setSnap(null); setError(null); setRecording('yok'); train.value = null; done.value = null;
+    setSnap(null); setError(null); setRecording(config?.resume?.at && config.resume.meta ? 'acik' : 'yok'); train.value = null; done.value = null;
     if (!trip || !config) { saveText(null); return; }
-    const { route, stops, profile, model } = trip, tracker = createTracker(route, stops, profile, config.resume?.k);
-    const source = config.source === 'gps' ? createGpsSource() : createSimulatedSource(createTrain(route, stops, profile, config.seed, stops[0].s), () => rate.current);
+    const { route, stops, profile, model } = trip, tracker = createTracker(route, stops, profile, config.resume?.k, config.resume?.at?.state), at = config.resume?.at;
+    const source = config.source === 'gps' ? createGpsSource() : createSimulatedSource(createTrain(route, stops, profile, config.seed, at?.state.s ?? stops[0].s), () => rate.current);
+    if (at) { const gap = source.now() - at.now, st = tracker.state; if (config.source === 'sahte') { st.tick += gap; st.fixT += gap; st.since += gap; } }
     let raf = 0, shown: number | null = null, lastSnap = 0, lastDone = -1e9, alive = true;
 
     // Gerçek yolculuk kendiliğinden kaydedilir: ham ölçümler ve dakikada bir ekrandaki tahmin
     const rec = config.source === 'gps' && RECORDING, start = Date.now() / 1000;
     const meta: Meta = config.resume?.meta ? { ...config.resume.meta } : { surum: 1, id: `${Math.round(start)}-${config.service}`, service: config.service, back: config.back, train: config.train, stops: config.stops, start, end: start, count: 0 };
-    let fixes: FixRow[] = [], shownEtas: EtaRow[] = [], lastEta = 0, lastWrite = start, created = !!config.resume?.meta;
+    let fixes: FixRow[] = [], shownEtas: EtaRow[] = [], lastEta = 0, lastWrite = start, created = !!config.resume?.meta, changed = created && !!at;
     const flush = () => {
       if (!rec || !fixes.length) return;
       const f = fixes, e = shownEtas;
       fixes = []; shownEtas = []; lastWrite = Date.now() / 1000; meta.end = f[f.length - 1][0]; meta.count += f.length;
-      const m = { ...meta }, first = !created;
-      created = true;
-      (first ? createRecording(m) : Promise.resolve()).then(() => append(m, f, e)).then(() => { if (alive) setRecording('acik'); }, () => { if (alive) setRecording('hata'); });
+      const m = { ...meta }, first = !created, again = changed;
+      created = true; changed = false;
+      (first ? createRecording(m) : again ? updateRecording(m) : Promise.resolve()).then(() => append(m, f, e)).then(() => { if (alive) setRecording('acik'); }, () => { if (alive) setRecording('hata'); });
     };
     // Sayfa yenilenir ya da uygulama kapanırsa yolculuk buradan sürer
     let lastSave = 0, warned = !!config.resume?.warned;
@@ -92,6 +96,7 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
       saveText(JSON.stringify({ config: plain, meta: created ? meta : null, k: Math.round(tracker.state.k * 1000) / 1000, at: lastSave, warned }));
     };
     save();
+    live.current = () => { flush(); return { meta: created ? { ...meta } : null, k: tracker.state.k, warned, at: { state: { ...tracker.state }, now: source.now() } }; };
     // Son yarım saatte görülen yerler: sefer yanlış seçildiyse doğrusu bunlardan bulunur
     let trail: { t: number; lon: number; lat: number }[] = [], matches: Match[] | null = null, lastMatch = 0;
     const look = () => {
@@ -161,14 +166,14 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
         lastSnap = real;
         const s = st.s ?? 0, etas = housekeep(now);
         setSnap({
-          now, mode: st.mode, s, v: st.v, next: st.next, tunnel: st.s !== null && inTunnel(route, s), silent: now - st.fixT,
+          of: trip, now, mode: st.mode, s, v: st.v, next: st.next, tunnel: st.s !== null && inTunnel(route, s), silent: now - st.fixT,
           atStop: st.s !== null && st.here, etas, off: st.off ? matches ?? [] : null, warned,
         });
         if (st.reverse) flip.current();
       }
     };
     raf = requestAnimationFrame(frame);
-    return () => { flush(); hidden.remove(); alive = false; cancelAnimationFrame(raf); source.stop(); };
+    return () => { flush(); live.current = null; hidden.remove(); alive = false; cancelAnimationFrame(raf); source.stop(); };
   }, [trip, config, train, done]);
 
   /** Önümüzdeki yavaşlama nedeni. */
@@ -186,5 +191,11 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
     return cur ? { text: `Bu kesimde sınır ${cur[2]} km/sa` } : null;
   }, [trip]);
 
-  return { trip, layer, train, done, snap, error, ahead, recording };
+  /** Yolculuk sürerken tren ya da durak listesi değişince yeni ayar; takip ve kayıt kaldığı yerden sürer. */
+  const adjust = useCallback((c: TripConfig, change: Partial<Pick<TripConfig, 'train' | 'stops' | 'getOff'>>): TripConfig => {
+    const next = { ...c, ...change }, r = live.current?.();
+    return { ...next, resume: r && { ...r, meta: r.meta && { ...r.meta, train: next.train, stops: next.stops } } };
+  }, []);
+
+  return { trip, layer, train, done, snap, error, ahead, recording, adjust };
 }

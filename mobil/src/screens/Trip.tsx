@@ -16,9 +16,10 @@ type Props = {
   snap: Snapshot | null; stops: Stop[]; error: string | null; ahead: Ahead; open: boolean; onToggle(): void; onEnd(): void; onSwitch(m: Match): void;
   /** tren kartı; kartı olmayan trende boş */ train: string; onCard?: () => void;
   getOff: string; ticket: number | null; sim: boolean; speed: number; onSpeed(n: number): void;
+  /** seferin durulmayacak durakları */ skipped: Stop[]; onStop(id: string, on: boolean): void;
 };
 
-export function Trip({ snap, stops, error, ahead, open, onToggle, onEnd, onSwitch, train, onCard, getOff, ticket, sim, speed, onSpeed }: Props) {
+export function Trip({ snap, stops, error, ahead, open, onToggle, onEnd, onSwitch, train, onCard, getOff, ticket, sim, speed, onSpeed, skipped, onStop }: Props) {
   if (snap?.off) return (
     <View style={s.pad}>
       <T w="kalin" size={20}>Seçtiğin hatta değilsin</T>
@@ -62,14 +63,22 @@ export function Trip({ snap, stops, error, ahead, open, onToggle, onEnd, onSwitc
       </Pressable>
       {open && (
         <ScrollView style={s.list} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 14 }}>
-          {stops.map((x, i) => {
-            const e = snap.etas.find(q => q.stop === i);
+          {[...stops, ...skipped.filter(x => x.s > snap.s)].sort((a, b) => a.s - b.s).map(x => {
+            const i = stops.indexOf(x), e = snap.etas.find(q => q.stop === i);
+            if (i < 0) return (
+              <View key={x.id} style={s.stop}>
+                <View style={[s.dot, { borderWidth: 1, borderColor: C.cizgi }]} />
+                <T size={16} color={C.soluk} style={{ flex: 1 }}>{x.ad}, durmuyor</T>
+                <Small label="Ekle" name={`${x.ad} durağını ekle`} onPress={() => onStop(x.id, true)} />
+              </View>
+            );
             return (
               <View key={x.id} style={s.stop}>
                 <View style={[s.dot, e ? { backgroundColor: C.sefer } : { backgroundColor: C.cizgi }]} />
                 <T w={e ? 'orta' : 'normal'} size={16} color={e ? C.yazi : C.soluk} style={{ flex: 1 }}>{x.ad}</T>
                 {e && !e.here && <T size={13} color={C.soluk}>{range(e.t, e.err)}</T>}
                 <T w="orta" size={16} color={e ? C.yazi : C.soluk} style={s.time}>{e ? (e.here ? 'burada' : clock(e.t)) : 'geçildi'}</T>
+                {e && !e.here && i < stops.length - 1 && <Small label="Çıkar" name={`${x.ad} durağını çıkar`} onPress={() => onStop(x.id, false)} />}
               </View>
             );
           })}
@@ -84,7 +93,11 @@ export function Trip({ snap, stops, error, ahead, open, onToggle, onEnd, onSwitc
     </View>
   );
 }
+const Small = ({ label, name, onPress }: { label: string; name: string; onPress(): void }) => (
+  <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={onPress} hitSlop={8} style={s.small}><T size={13} color={C.soluk}>{label}</T></Pressable>
+);
 const s = StyleSheet.create({
+  small: { borderWidth: 1, borderColor: C.cizgi, borderRadius: 6, paddingHorizontal: 8, minHeight: 30, justifyContent: 'center', marginLeft: 10 },
   pad: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 14 },
   grip: { width: 38, height: 4, borderRadius: 2, backgroundColor: C.cizgi, alignSelf: 'center', marginBottom: 8 },
   main: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 14 },

@@ -38,9 +38,10 @@ test('kısıt eklenince süre uzar', () => {
   assert.ok(d > 500 && d < 900, `${d}`);
 });
 
-// Yayımlanmış sefer saatleriyle karşılaştırma (dakika). Kaynaklar docs/notlar/01-iskelet.md içinde.
+// Yayımlanmış sefer saatleriyle (biri kaydedilmiş yolculukla) karşılaştırma (dakika). Kaynaklar docs/notlar/01-iskelet.md içinde.
 const T: [string, string, boolean, string[] | undefined, string, string, number, number][] = [
-  ['Ankara–Eskişehir', 'ank-ist', true, undefined, 'ankara', 'eskisehir', 86, 3],
+  // Tarife 86 dk; kaydedilen yolculukta gerçek süre 81 dk. Hız kayda göre ayarlandı, tarifedeki pay modele konmadı.
+  ['Eskişehir–Ankara', 'ank-ist', false, undefined, 'eskisehir', 'ankara', 81, 3],
   ['Eskişehir–Bozüyük', 'ank-ist', true, undefined, 'eskisehir', 'bozuyuk', 16, 3],
   ['Bozüyük–Bilecik', 'ank-ist', true, undefined, 'bozuyuk', 'bilecik', 23, 3],
   // Tarifede bu arada Pamukova duruşu da görünüyor; bizde yok, fark ondan.
@@ -49,7 +50,7 @@ const T: [string, string, boolean, string[] | undefined, string, string, number,
   ['İzmit–Gebze', 'ank-ist', true, undefined, 'izmit', 'gebze', 32, 3],
   ['Ankara–Konya', 'ank-kon', false, ['ankara', 'eryaman', 'selcuklu', 'konya'], 'ankara', 'konya', 141, 8],
 ];
-for (const [ad, id, back, only, a, b, want, tol] of T) test(`${ad} süresi tarifeye yakın (${want} ± ${tol} dk)`, () => {
+for (const [ad, id, back, only, a, b, want, tol] of T) test(`${ad} süresi bilinen süreye yakın (${want} ± ${tol} dk)`, () => {
   const { stops, profile: p } = open(id, back, 'ht80000', only);
   const i = stops.findIndex(x => x.id === a), j = stops.findIndex(x => x.id === b);
   let t = p.timeAt(stops[j].s) - p.timeAt(stops[i].s);

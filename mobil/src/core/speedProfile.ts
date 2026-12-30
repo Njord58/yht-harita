@@ -14,6 +14,9 @@ export type Train = {
 /** Geçici kısıt: [başlangıç, bitiş] metre ve km/sa. */
 export type Restriction = { from: number; to: number; kmh: number };
 
+/** Süre payı MARGIN'den farklı olan kesim, güzergâh metresiyle. */
+export type Pace = { from: number; to: number; pay: number };
+
 export type Profile = {
   step: number;
   v: number[];       // m/s, düğüm başına
@@ -36,7 +39,7 @@ export function acceleration(tr: Train, v: number, grade = 0): number {
   return (F - R) / (tr.kutle * 1000) - (G * grade) / 1000;
 }
 
-export function buildProfile(r: Route, stops: Stop[], train: Train, restrictions: Restriction[] = []): Profile {
+export function buildProfile(r: Route, stops: Stop[], train: Train, restrictions: Restriction[] = [], paces: Pace[] = []): Profile {
   const n = Math.ceil(r.len / STEP), ds = r.len / n;
   const limit = new Array<number>(n + 1).fill(train.vmax / 3.6);
   const cap = (a: number, b: number, kmh: number) => {
@@ -56,8 +59,10 @@ export function buildProfile(r: Route, stops: Stop[], train: Train, restrictions
   for (let i = 1; i <= n; i++) v[i] = Math.min(v[i], Math.sqrt(Math.max(CRAWL ** 2, v[i - 1] ** 2 + 2 * acceleration(train, v[i - 1], grade[i]) * ds)));
   for (let i = n - 1; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * (train.fren + (G * grade[i]) / 1000) * ds));
 
+  const pay = new Array<number>(n + 1).fill(MARGIN); // i: önceki düğümden buraya kadarki parça
+  for (const q of paces) for (let i = Math.max(1, Math.round(q.from / ds) + 1); i <= Math.min(n, Math.round(q.to / ds)); i++) pay[i] = q.pay;
   const t = [0];
-  for (let i = 1; i <= n; i++) t.push(t[i - 1] + (MARGIN * 2 * ds) / Math.max(0.5, v[i - 1] + v[i]));
+  for (let i = 1; i <= n; i++) t.push(t[i - 1] + (pay[i] * 2 * ds) / Math.max(0.5, v[i - 1] + v[i]));
 
   const timeAt = (s: number) => {
     const x = Math.max(0, Math.min(n, s / ds)), i = Math.min(n - 1, Math.floor(x));
@@ -70,7 +75,7 @@ export function buildProfile(r: Route, stops: Stop[], train: Train, restrictions
   };
   const speedAt = (s: number) => {
     const x = Math.max(0, Math.min(n, s / ds)), i = Math.min(n - 1, Math.floor(x));
-    return (v[i] + (v[i + 1] - v[i]) * (x - i)) / MARGIN;
+    return (v[i] + (v[i + 1] - v[i]) * (x - i)) / pay[i + 1];
   };
   return { step: ds, v, t, limit, timeAt, posAt, speedAt };
 }

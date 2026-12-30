@@ -14,7 +14,7 @@ const mid = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1];
 for (const file of process.argv.slice(2)) {
   const rec: Recording = JSON.parse(fs.readFileSync(file, 'utf8')), svc = SERVICES.find(s => s.id === rec.service)!;
   const o = openService(LINES, rec.back ? reverseService(svc) : svc, rec.stops);
-  const a = analyse(rec, o.route, o.stops, buildProfile(o.route, o.stops, TRAINS[rec.train], o.restrictions));
+  const a = analyse(rec, o.route, o.stops, buildProfile(o.route, o.stops, TRAINS[rec.train], o.restrictions, o.paces));
   console.log(`\n${file}\n${rec.back ? reverseService(svc).ad : svc.ad}, ${TRAINS[rec.train].ad}: ${a.used} ölçüm, ${a.off} atılan, ${a.gaps.length} kesinti (en uzunu ${Math.max(0, ...a.gaps.map(g => g.to - g.from)).toFixed(0)} sn)`);
   console.log('\nKesim (dk)                       gerçek  model   fark');
   for (const l of a.legs) console.log(`${`${l.from}–${l.to}`.padEnd(30)} ${min(l.real)} ${min(l.model)} ${signed(l.real - l.model)}`);

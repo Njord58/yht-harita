@@ -36,7 +36,7 @@ export const isCoarse = (f: Fix): boolean => f.v === null && (f.acc ?? 0) >= 90;
 
 export type Tracker = { state: TrackerState; tick(t: number): TrackerState; fix(f: Fix): boolean };
 
-export function createTracker(r: Route, stops: Stop[], profile: Profile, k = 1): Tracker {
+export function createTracker(r: Route, stops: Stop[], profile: Profile, k = 1, from?: TrackerState): Tracker {
   const st: TrackerState = { s: null, v: 0, sigma: 30, mode: 'bekliyor', k, next: 0, here: false, since: 0, dwell: 0, tick: 0, fixT: 0, rejected: 0, reverse: false, off: null };
   let bad: { s: number; t: number }[] = [];     // birbirini tutan reddedilmişler
   let past: { s: number; t: number }[] = [];    // yön için son ölçümler
@@ -47,6 +47,13 @@ export function createTracker(r: Route, stops: Stop[], profile: Profile, k = 1):
 
   const seen = new Map<string, number>();       // kaba konumların ilk görülme anı
   let far: { s: number; t: number }[] = [];     // tahminden çok uzak kaba konumlar
+
+  // Yolculuk sürerken durak listesi değişti: yer, hız ve belirsizlik eski takipten devralınır
+  if (from && from.s !== null) {
+    const s = from.s, at = from.here ? stops.findIndex(x => Math.abs(x.s - s) <= AT_STOP) : -1, i = at >= 0 ? at : stops.findIndex(x => x.s > s);
+    Object.assign(st, from, { next: i < 0 ? stops.length - 1 : i, here: at >= 0, dwell: at >= 0 ? from.dwell : 0 });
+    served = st.next - 1; base = from.sigma; resid = from.v - profile.speedAt(s);
+  }
 
   /** Sıradaki durağı ve durakta olunup olunmadığını yeniler. Durak, tren orada durup kalkınca ya da perondan çıkınca geride kalır. */
   function place(s: number, v: number, t: number) {

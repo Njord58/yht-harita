@@ -20,6 +20,7 @@ Araç: Claude Code. Kodun, çizimlerin ve bu belgelerin büyük bölümünü yap
 | 26 Aralık | İsim Türk mitolojisinden esinlensin; **Temirka'yı öğrenci seçti**, logonun taslağını kendisi getirdi | Taslağı vektör olarak yeniden çizdi (`docs/logo`), simge ve ad değişti | İ'nin üstündeki yıldız yerine öğrencinin seçtiği konum iğnesi kondu |
 | 29 Aralık | Gerçek yolculukta bitirince uygulama çöktü; 10 saatlik kayıtta da çökmesin | Kaydın bilgi satırının kaybolabildiği bulundu, yazma sırası düzeltildi, bozuk kayıt kurtarılıyor, son 30 yolculuk saklanıyor | Eski sürüm sanal telefonda aynı dosyayla çöktü, yenisi 3,5 saatlik gerçek zamanlı denemeyi geçti |
 | 30 Aralık | Yıldızeli'nden sonra "hatta değilsin" dedi, çizim yanlış olabilir | Kayıt incelendi: neden çizim değil, uydu sanılan baz istasyonu konumlarıydı; takip düzeltildi, iki test eklendi | Kayıt eski ve yeni takiple yeniden oynatıldı |
+| 30 Aralık | Değişiklikten önce bana sor; önerilenlerden aralık, hız ve yolda durak çıkarmayı yap | Üçü yapıldı, iki kayıtla yeniden ölçüldü | **Öğrenci, sorulmadan düzeltmeye geçilmesini eleştirdi;** artık önce analiz ve liste, sonra onay |
 
 ## Senin eklemen gerekenler
 

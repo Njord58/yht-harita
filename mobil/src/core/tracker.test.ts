@@ -188,3 +188,18 @@ test('uydu yokken baz istasyonuyla başlanır, uydu gelince yeri düzelir', () =
   for (let t = 21; t < 27; t++) { const [x, y] = pointAt(o.route, 122500 + 60 * (t - 21)); k.fix({ t, lon: x, lat: y, v: 60, acc: 12 }); }
   assert.equal(k.state.mode, 'gps'); assert.ok(Math.abs(k.state.s! - 122800) < 100);
 });
+
+test('yolda durak çıkarılınca takip kaldığı yerden sürer, geçilen durağa dönülmez', () => {
+  const full = open('ank-siv'), less = open('ank-siv', false, 'ht80000', ['ankara', 'elmadag', 'yozgat', 'yildizeli', 'sivas']), k = createTracker(full.route, full.stops, full.profile);
+  for (let t = 1; t < 10; t++) { const [lon, lat] = pointAt(full.route, 50000 + 60 * t); k.fix({ t, lon, lat, v: 60, acc: 10 }); }
+  k.tick(60); // GPS yok, tahminle gidiyor
+  const n = createTracker(less.route, less.stops, less.profile, k.state.k, { ...k.state });
+  assert.equal(n.state.s, k.state.s); assert.equal(n.state.mode, 'tahmini'); assert.equal(less.stops[n.state.next].id, 'yozgat');
+  const at = (st: typeof k.state, o: typeof full) => estimate(st, o.stops, o.profile).at(-1)!.t;
+  assert.ok(at(k.state, full) - at(n.state, less) > 600, 'dört durak az: varış en az 10 dk erkene gelir');
+  n.tick(120); assert.ok(n.state.s! > k.state.s! + 3000);
+  const g = createTracker(full.route, full.stops, full.profile), [lon, lat] = pointAt(full.route, full.stops[2].s);
+  for (let t = 1; t < 5; t++) g.fix({ t, lon, lat, v: 0, acc: 10 });
+  const h = createTracker(full.route, full.stops, full.profile, 1, { ...g.state });
+  assert.ok(h.state.here); assert.equal(h.state.next, 2);
+});

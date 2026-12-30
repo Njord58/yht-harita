@@ -23,6 +23,7 @@ export async function createRecording(m: Meta): Promise<void> {
   await run('readwrite', t => { t.objectStore('yolculuk').put(m); });
   try { for (const id of surplus((await listRecordings()).map(x => x.id))) await removeRecording(id); } catch { /* silinemezse kayıt yine sürer */ }
 }
+export const updateRecording = async (m: Meta): Promise<void> => { await run('readwrite', t => { t.objectStore('yolculuk').put(m); }); };
 export const append = async (m: Meta, fixes: FixRow[], etas: EtaRow[]): Promise<void> => {
   await run('readwrite', t => { t.objectStore('parca').add({ id: m.id, fixes, etas }); t.objectStore('yolculuk').put(m); });
 };

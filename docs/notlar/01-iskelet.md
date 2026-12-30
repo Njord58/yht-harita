@@ -26,7 +26,7 @@ Resmî hat hızı tablosu bulunamadı. Kesim tavanları varsayımdır ve yayıml
 | Bilecik–Arifiye | 36 dk (Pamukova duruşu dahil) | 33,1 |
 | Arifiye–İzmit | 22 dk | 21,1 |
 | İzmit–Gebze | 32 dk | 30,9 |
-| Ankara–Eskişehir (iki ara duruşla) | 86 dk | 84 |
+| Ankara–Eskişehir (iki ara duruşla) | 86 dk | 81; yolculuk kaydına göre ayarlandı, gerçek süre 81 |
 | Ankara–Konya | 135–147 dk | 137 (kısıtlı) |
 
 Kaynaklar: [bolveri.com durak tablosu](https://www.bolveri.com/ulasim/tren-saatleri/ankara-istanbul-yht), [Ankara–Konya yeni tarife haberi](https://rayhaber.com/2026/12/ankara-konya-yht-yeni-sefer-saatleri-iki-yon-icin-kalkis-listesi/), [Vikipedi, Ankara–Konya YHT](https://tr.wikipedia.org/wiki/Ankara-Konya_Y%C3%BCksek_H%C4%B1zl%C4%B1_Treni) (altyapı çalışması). Bunlar resmî TCDD tablosu değildir ve arama özetinden okundu.

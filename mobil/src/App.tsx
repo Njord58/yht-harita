@@ -65,7 +65,7 @@ function Main() {
     setConfig(c => c && { ...c, back: !c.back, stops: [...c.stops].reverse(), resume: undefined });
     setNote('Tren ters yöne gidiyor, sefer yönü çevrildi.'); setTimeout(() => setNote(null), 6000);
   }, []);
-  const { trip, layer, train, done, snap, error, ahead, recording } = useTrip(config, speed, reverse);
+  const { trip, layer, train, done, snap, error, ahead, recording, adjust } = useTrip(config, speed, reverse);
   const [locating, setLocating] = useState(false), mine = useHere(locating && !config), centred = useRef(false);
   useEffect(() => { // ilk konumda harita oraya gider, sonra kullanıcıya bırakılır
     if (!mine.here) { centred.current = false; return; }
@@ -84,8 +84,13 @@ function Main() {
   const end = () => { setConfig(null); setOpen(false); setTimeout(() => map.current?.fit(TURKEY), 60); };
   const [card, setCard] = useState<{ trains: string[]; selected: string; onPick?: (id: string) => void } | null>(null);
   const closeCard = useCallback(() => setCard(null), []);
-  // Yolda tren değişince takip, telefonda saklanan son durumdan sürer
-  const setTrainTo = (id: string) => setConfig(c => { if (!c) return c; const r = interrupted()?.resume; return { ...c, train: id, resume: r && { ...r, meta: r.meta && { ...r.meta, train: id } } }; });
+  // Yolda tren değişince ya da durak çıkarılınca takip kaldığı yerden sürer
+  const setTrainTo = (id: string) => { if (config) setConfig(adjust(config, { train: id })); };
+  const setStop = (id: string, on: boolean) => {
+    if (!config) return;
+    const stops = serviceOf(config.service, config.back).stops.filter(x => (x === id ? on : config.stops.includes(x)));
+    if (stops.length > 1) setConfig(adjust(config, { stops, getOff: stops.includes(config.getOff) ? config.getOff : stops[stops.length - 1] }));
+  };
   const trains = config ? serviceOf(config.service, config.back).trains : [];
   const showPanel = tab === 'Yolculuk', bottom = showPanel ? panel : 0;
   const mode = snap?.off ? 'GPS, seçilen hattın dışında' : snap && config && snap.mode !== 'bekliyor' ? (snap.mode === 'gps' ? 'GPS' : snap.tunnel ? 'Tahmini, tünel' : `Tahmini, ${Math.round(snap.silent)} sn GPS yok`) : null;
@@ -126,7 +131,7 @@ function Main() {
         {showPanel && (
           <View style={[s.panel, { maxHeight: height * (config ? 0.62 : 0.56) }]} onLayout={e => setPanel(e.nativeEvent.layout.height)}>
             {config && trip
-              ? <Trip snap={snap} stops={trip.stops} error={error} ahead={snap ? ahead(snap.s) : null} open={open} onToggle={() => setOpen(!open)} onEnd={end} train={config.train} onCard={trains.length > 1 ? () => setCard({ trains, selected: config.train, onPick: config.source === 'gps' ? setTrainTo : undefined }) : undefined} onSwitch={m => start({ service: m.service, back: m.back, train: config.train, stops: serviceOf(m.service, m.back).stops, getOff: serviceOf(m.service, m.back).stops.includes(config.getOff) ? config.getOff : serviceOf(m.service, m.back).stops.at(-1)!, ticket: config.ticket, source: 'gps', seed: 0 })} getOff={config.getOff} ticket={config.ticket} sim={config.source === 'sahte'} speed={speed} onSpeed={setSpeed} />
+              ? <Trip skipped={trip.skipped} onStop={setStop} snap={snap} stops={trip.stops} error={error} ahead={snap ? ahead(snap.s) : null} open={open} onToggle={() => setOpen(!open)} onEnd={end} train={config.train} onCard={trains.length > 1 ? () => setCard({ trains, selected: config.train, onPick: config.source === 'gps' ? setTrainTo : undefined }) : undefined} onSwitch={m => start({ service: m.service, back: m.back, train: config.train, stops: serviceOf(m.service, m.back).stops, getOff: serviceOf(m.service, m.back).stops.includes(config.getOff) ? config.getOff : serviceOf(m.service, m.back).stops.at(-1)!, ticket: config.ticket, source: 'gps', seed: 0 })} getOff={config.getOff} ticket={config.ticket} sim={config.source === 'sahte'} speed={speed} onSpeed={setSpeed} />
               : <Setup onCard={setCard} onStart={start} onPreview={id => map.current?.fit(routeBounds(serviceOf(id, false).segments.map(q => q.line)))} />}
           </View>
         )}

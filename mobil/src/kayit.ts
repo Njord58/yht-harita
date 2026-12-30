@@ -18,13 +18,15 @@ export async function createRecording(m: Meta): Promise<void> {
   file(m.id).writeSync(`${JSON.stringify(m)}\n`);
   try { for (const id of surplus(files().map(idOf))) file(id).delete(); } catch { /* silinemezse kayıt yine sürer */ }
 }
+/** Yolda tren ya da durak listesi değişti: yeni bilgi satırı eklenir, okurken sonuncusu geçerlidir. */
+export async function updateRecording(m: Meta): Promise<void> { file(m.id).writeSync(`${JSON.stringify(m)}\n`, { append: true }); }
 export async function append(m: Meta, fixes: FixRow[], etas: EtaRow[]): Promise<void> { file(m.id).writeSync(`${JSON.stringify({ fixes, etas })}\n`, { append: true }); }
 
 async function read(f: File): Promise<{ meta: Meta; parts: Part[] } | null> {
   const parts: Part[] = []; let meta: Omit<Meta, 'end' | 'count'> | null = null;
   for (const line of (await f.text()).split('\n')) {
     if (!line) continue;
-    try { const o = JSON.parse(line) as Meta | Part; if ('fixes' in o) parts.push(o); else meta ??= o; } catch { /* yarım kalmış son satır */ }
+    try { const o = JSON.parse(line) as Meta | Part; if ('fixes' in o) parts.push(o); else if (o.service) meta = o; } catch { /* yarım kalmış son satır */ }
   }
   if (!SERVICES.some(s => s.id === meta?.service)) meta = guessHead(idOf(f), parts.flatMap(p => p.etas), SERVICES);
   if (!meta) return null; // okunamayan dosya listede yer almaz, dosya silinmez

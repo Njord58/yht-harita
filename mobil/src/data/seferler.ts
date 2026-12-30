@@ -1,8 +1,8 @@
 // Sefer güzergâhları: hangi hat parçalarından geçer, nerede durur. Dönüş yönü reverseService ile üretilir.
 import { buildRoute, pointAt, project, type LineData, type Route, type Segment, type Stop } from '../core/geo.ts';
-import type { Restriction } from '../core/speedProfile.ts';
+import type { Pace, Restriction } from '../core/speedProfile.ts';
 import { STATION } from './duraklar.ts';
-import { RESTRICTIONS } from './kisitlar.ts';
+import { PACES, RESTRICTIONS } from './kisitlar.ts';
 
 export type Service = { id: string; ad: string; stops: string[]; segments: Segment[]; trains: string[] };
 
@@ -67,7 +67,7 @@ export function whereAmI(lines: Record<string, LineData>, trail: { lon: number; 
   return { line: lines[line].ad, next: null };
 }
 
-export type OpenService = { route: Route; stops: Stop[]; restrictions: Restriction[] };
+export type OpenService = { route: Route; stops: Stop[]; restrictions: Restriction[]; paces: Pace[] };
 
 /** Seferi hazırlar. only verilirse yalnız o duraklarda durulur (ekspres seferler). */
 export function openService(lines: Record<string, LineData>, svc: Service, only?: string[]): OpenService {
@@ -80,9 +80,9 @@ export function openService(lines: Record<string, LineData>, svc: Service, only?
     const st = STATION[id];
     return { id, ad: st.ad, s: at(st.line, st.m), dwell: st.dwell };
   });
-  const restrictions = RESTRICTIONS.filter(q => svc.segments.some(g => g.line === q.line)).map(q => {
+  const place = <T extends { line: string; from: number; to: number }>(list: T[]) => list.filter(q => svc.segments.some(g => g.line === q.line)).map(q => {
     const a = at(q.line, q.from), b = at(q.line, q.to);
-    return { from: Math.min(a, b), to: Math.max(a, b), kmh: q.kmh };
+    return { ...q, from: Math.min(a, b), to: Math.max(a, b) };
   });
-  return { route, stops, restrictions };
+  return { route, stops, restrictions: place(RESTRICTIONS), paces: place(PACES) };
 }

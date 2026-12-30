@@ -18,7 +18,7 @@ test('kayıt: Bilecik’te binilen trenin varışları, duruşları ve tahmin ha
     if (f) { const row = toRow(f); rec.fixes.push(row); k.fix(fromRow(row)); }
     k.tick(t);
     const at = o.stops.find(x => Math.abs(x.s - train.s) < 1);
-    if (at && train.v === 0) real[at.id] ??= t;
+    if (at && (train.v === 0 || train.done)) real[at.id] ??= t;
     if (t % 60 === 0) rec.etas.push([t, k.state.s!, k.state.mode, k.state.k, estimate(k.state, o.stops, o.profile).filter(e => !e.here).map(e => [o.stops[e.stop].id, e.t, e.err])]);
   }
   const a = analyse(rec, o.route, o.stops, o.profile);
