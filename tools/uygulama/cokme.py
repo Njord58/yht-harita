@@ -1,6 +1,6 @@
 """Uzun yolculuktan sonra çökme var mı: sanal Android'e yapay uzun kayıt konur, uygulama açılır, yolculuk bitirilir.
 Kullanım: python3 cokme.py app-release.apk"""
-import json, os, re, subprocess, sys, time
+import json, os, re, subprocess, sys, threading, time
 
 KOK = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PAKET, VERI = "com.yhtharita.app", "/data/data/com.yhtharita.app/files"
@@ -104,4 +104,30 @@ if "acilis.json" in adb("shell", f"ls {VERI}"):
     var = "Kayıtların duruyor" in ekran(); tamam += [var, sonuc("7-kurtarma")]
     tamam.append(bas("Gönder", 8)); time.sleep(4); print("paylaşma açıldı:", "chooser" in adb("shell", "dumpsys", "activity", "activities").lower() or "ResolverActivity" in adb("shell", "dumpsys", "activity", "activities")); sonuc("8-gonder")
     adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2); bas("Uygulamayı aç", 8); time.sleep(12); tamam += ["Hangi trendesin" in ekran(), sonuc("9-acildi")]
+# D: yolda durak çıkarılır; takip sürer, kayda yeni bilgi satırı eklenir
+sivas = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", f"""
+const {{open}}=await import('{KOK}/mobil/src/core/testkit.ts');const {{pointAt}}=await import('{KOK}/mobil/src/core/geo.ts');
+const o=open('ank-siv');console.log(JSON.stringify(Array.from({{length:400}},(_,i)=>pointAt(o.route,50000+60*i))));"""], stderr=subprocess.DEVNULL))
+adb("shell", "am", "force-stop", PAKET); geo(*sivas[0], "95"); ac(); time.sleep(12); bas("Ankara – Sivas"); time.sleep(2)
+for _ in range(6):
+    if bas("GPS ile başla", 4): break
+    adb("shell", "input", "swipe", "500", "2000", "500", "1300", "200")
+bitti = [False]
+def surdur():
+    for q in sivas:
+        if bitti[0]: break
+        geo(*q, "117"); time.sleep(1)
+threading.Thread(target=surdur, daemon=True).start()
+time.sleep(20); bas("Durak listesini aç", 10); time.sleep(2); tamam.append(bas("Kırıkkale durağını çıkar", 20)); time.sleep(3)
+x = ekran(); tamam += ["Kırıkkale, durmuyor" in x, sonuc("10-durak-cikti")]; time.sleep(20); bitti[0] = True
+for _ in range(10):
+    x = ekran()
+    if "Hangi trendesin" in x: break
+    m = re.search(r'text="Yolculuğu bitir"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+    if m and int(m[4]) < 2170: adb("shell", "input", "tap", str((int(m[1]) + int(m[3])) // 2), str((int(m[2]) + int(m[4])) // 2)); time.sleep(6)
+    elif "Durak listesini aç" in x: bas("Durak listesini aç", 5); time.sleep(3)
+    else: adb("shell", "input", "swipe", "500", "2000", "500", "1400", "600"); time.sleep(3)
+time.sleep(4); tamam += ["Hangi trendesin" in ekran(), sonuc("11-bitti")]
+bilgi = [json.loads(l)["stops"] for l in adb("shell", f"cat {VERI}/yolculuk/*-ank-siv.jsonl").splitlines() if '"surum"' in l]
+print("bilgi satırlarında durak sayısı:", [len(b) for b in bilgi]); tamam.append(len(bilgi) == 2 and "kirikkale" in bilgi[0] and "kirikkale" not in bilgi[1])
 print(adb("shell", f"ls -la {VERI} {VERI}/yolculuk")); print("BAŞARILI" if all(tamam) else "ÇÖKME VAR"); sys.exit(0 if all(tamam) else 1)
