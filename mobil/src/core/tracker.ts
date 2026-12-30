@@ -29,6 +29,11 @@ const AT_STOP = 250;       // duran tren durak noktasına bu kadar yakınsa dura
 const OFF_TIME = 20;       // iyi ölçümler bu kadar saniye hattın dışını gösterirse sefer yanlış seçilmiştir
 const DIRECTION_WINDOW = 30; // yön, son 30 saniyenin net ilerlemesinden bulunur
 
+const STALE = 30;          // baz istasyonu konumu bu kadar saniye sonra bayat sayılır: tren gider, konum aynı kalır
+
+/** Uydudan değil baz istasyonundan gelen konum: hızı yoktur. Söylediği doğruluk (100 m) tutmaz; gerçek kayıtta yanılma birkaç km idi. */
+export const isCoarse = (f: Fix): boolean => f.v === null && (f.acc ?? 0) >= 90;
+
 export type Tracker = { state: TrackerState; tick(t: number): TrackerState; fix(f: Fix): boolean };
 
 export function createTracker(r: Route, stops: Stop[], profile: Profile, k = 1): Tracker {
@@ -39,6 +44,9 @@ export function createTracker(r: Route, stops: Stop[], profile: Profile, k = 1):
   let served = -1;                              // trenin durup kalktığı son durak
   let offSince = 0;                             // hat dışı ölçümlerin başladığı an; 0: yok
   let base = 30, lag = 0;                       // belirsizlik: kat edilen yoldan (m) ve duruş süresinden (sn)
+
+  const seen = new Map<string, number>();       // kaba konumların ilk görülme anı
+  let far: { s: number; t: number }[] = [];     // tahminden çok uzak kaba konumlar
 
   /** Sıradaki durağı ve durakta olunup olunmadığını yeniler. Durak, tren orada durup kalkınca ya da perondan çıkınca geride kalır. */
   function place(s: number, v: number, t: number) {
@@ -119,7 +127,55 @@ export function createTracker(r: Route, stops: Stop[], profile: Profile, k = 1):
     if (st.off || f.t - offSince >= OFF_TIME) { st.off = { lon: f.lon, lat: f.lat }; st.v = Math.max(0, f.v ?? 0); st.here = false; }
   }
 
+  /** Kaba konum: hat dışını, hızı ve durmayı kanıtlamaz. Yalnız tahmini, ikisinin belirsizliği oranında kendine çeker. */
+  function rough(f: Fix): boolean {
+    const key = `${f.lon},${f.lat}`, first = seen.get(key) ?? f.t, acc = f.acc ?? 0;
+    seen.set(key, first);
+    if (st.off) return false;
+    const p = project(r, f.lon, f.lat);
+    if (st.s !== null && st.mode !== 'gps' && f.t >= st.tick) {
+      tick(f.t);
+      // Garın kendi konumu gelmeyi sürdürüyorsa tren hâlâ duruyordur (en çok 10 dk)
+      if (st.here && acc <= 150 && p.cross <= AT_STOP && Math.abs(p.s - stops[st.next].s) <= AT_STOP && f.t - st.since < 600) { st.dwell = Math.max(st.dwell, 10); return true; }
+    }
+    if (f.t - first > STALE) return false;
+    const R = 1000 + 5 * Math.min(600, acc);
+    if (p.cross > Math.max(1000, 1.5 * acc)) return false;
+    if (st.s === null) {
+      st.s = p.s; st.v = 0; st.mode = 'tahmini'; st.tick = f.t; st.fixT = f.t - OUTAGE - 1; st.sigma = base = R; lag = 0;
+      place(p.s, Infinity, f.t);
+      const i = stops.findIndex(x => Math.abs(x.s - p.s) <= 2 * AT_STOP);
+      if (i >= 0) { st.next = i; st.here = true; st.since = f.t; st.dwell = i === stops.length - 1 ? Infinity : stops[i].dwell; }
+      return true;
+    }
+    if (f.t < st.tick - STALE) return false;
+    tick(f.t);
+    if (st.mode === 'gps') return false;
+    const P = st.sigma, gap = p.s - st.s;
+    if (Math.abs(gap) > 3 * Math.hypot(P, R)) {
+      // Tek uzak konum atlanır; birbirini tutan üç ayrı konum gelirse yanılan tahmindir
+      far = far.filter(x => f.t - x.t < 300 && p.s - x.s > -R && p.s - x.s < (f.t - x.t) * MAX_SPEED + R);
+      if (!far.some(x => x.s === p.s)) far.push({ s: p.s, t: f.t });
+      if (far.length < 3) return false;
+      served = -1; st.s = p.s; st.sigma = base = R;
+    } else {
+      const K = (P * P) / (P * P + R * R), s = st.s + K * gap;
+      if (st.here && Math.abs(s - stops[st.next].s) < Math.max(2000, P)) return true; // durakta bekleyen tahmini yerinden oynatmaz
+      if (st.here && s > st.s) served = st.next;
+      // Kalkılan durağın gerisine dönülmez; yoksa aynı durakta yeniden beklenirdi
+      st.s = Math.max(served >= 0 ? stops[served].s + 2 : 0, Math.min(r.len, s));
+      st.sigma = base = Math.max(1000, P * Math.sqrt(1 - K));
+    }
+    far = []; lag = 0; st.here = false; st.dwell = 0;
+    const at = st.s, i = stops.findIndex((x, j) => j > served && x.s > at - 1000), stop = stops[i < 0 ? stops.length - 1 : i];
+    st.next = i < 0 ? stops.length - 1 : i;
+    // Durağı bir iki yüz metre geçmiş görünmek geçtiğini göstermez: durakta sayılır
+    if (at >= stop.s) { st.s = stop.s; st.v = 0; st.here = true; st.since = f.t; st.dwell = st.next === stops.length - 1 ? Infinity : stop.dwell; }
+    return true;
+  }
+
   function fix(f: Fix): boolean {
+    if (isCoarse(f)) return rough(f);
     if (f.acc !== undefined && f.acc > 500) return false;
     if (st.s === null) {
       const p = project(r, f.lon, f.lat);

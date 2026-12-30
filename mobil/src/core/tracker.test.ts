@@ -161,3 +161,30 @@ test('sefer seçmeden konum: hat ve yön bulunur, hattan uzakta boş döner', ()
   const t = performance.now(); for (let i = 0; i < 5; i++) whereAmI(LINES, [at(40000), at(41000), at(42000)]);
   assert.ok((performance.now() - t) / 5 < 200);
 });
+
+test('baz istasyonu konumu: hat dışı, ters yön ya da durma kanıtı sayılmaz; tahmini yakınında tutar', () => {
+  const o = open('ank-siv'), train = createTrain(o.route, o.stops, o.profile, 5), k = createTracker(o.route, o.stops, o.profile), err: number[] = [];
+  let inside = 0;
+  for (let t = 1; t < 7000 && !train.done; t++) {
+    train.step();
+    if (t % 40 === 0) {
+      // Doğruluğu 100 m diyen ama birkaç km yanılan, bazen hattan 6 km uzaktaki konum; 60 sn boyunca aynısı yinelenir
+      const at = pointAt(o.route, Math.max(0, Math.min(o.route.len, train.s + 2500 * Math.sin(t)))), away = t % 200 === 0 ? 0.055 : 0;
+      for (let j = 0; j < 3; j++) k.fix({ t: t + j * 0.1, lon: at[0], lat: at[1] + away, v: null, acc: 100 });
+    }
+    k.tick(t + 0.5);
+    assert.equal(k.state.off, null); assert.equal(k.state.reverse, false); assert.notEqual(k.state.mode, 'gps');
+    if (k.state.s !== null && t > 300) { const e = Math.abs(k.state.s - train.s); err.push(e); if (e <= 2 * k.state.sigma) inside++; }
+  }
+  assert.ok(err.length > 5000);
+  assert.ok(pct(err, 0.5) < 2000, `ortanca ${pct(err, 0.5)}`);
+  assert.ok(inside / err.length > 0.85, `bant içinde ${inside / err.length}`);
+});
+
+test('uydu yokken baz istasyonuyla başlanır, uydu gelince yeri düzelir', () => {
+  const o = open('ank-siv'), k = createTracker(o.route, o.stops, o.profile), [a, b] = pointAt(o.route, 120000);
+  assert.equal(k.fix({ t: 1, lon: a, lat: b, v: null, acc: 300 }), true);
+  k.tick(20); assert.equal(k.state.mode, 'tahmini'); assert.ok(k.state.sigma >= 1000);
+  for (let t = 21; t < 27; t++) { const [x, y] = pointAt(o.route, 122500 + 60 * (t - 21)); k.fix({ t, lon: x, lat: y, v: 60, acc: 12 }); }
+  assert.equal(k.state.mode, 'gps'); assert.ok(Math.abs(k.state.s! - 122800) < 100);
+});

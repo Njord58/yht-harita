@@ -9,7 +9,7 @@ import { inTunnel, pointAt } from './core/geo';
 import { buildProfile } from './core/speedProfile';
 import { clock, span } from './core/format';
 import { toRow, type EtaRow, type FixRow } from './core/recording';
-import { createTracker, type Mode } from './core/tracker';
+import { createTracker, isCoarse, type Mode } from './core/tracker';
 import { LINES } from './data';
 import { matchServices, openService, reverseService, SERVICES, type Match, type OpenService } from './data/seferler';
 import { TRAINS } from './data/trenler';
@@ -130,7 +130,7 @@ export function useTrip(config: TripConfig | null, speed: number, onReverse: () 
     source.start(f => {
       // Hat üstünde hiç görülmediyse kaydedilmez: evde açılan ekran kayıt üretmesin
       if (!alive) return;
-      if ((f.acc ?? 0) <= 100 && f.t - (trail[trail.length - 1]?.t ?? 0) >= 20) trail = [...trail.slice(-89), { t: f.t, lon: f.lon, lat: f.lat }];
+      if (!isCoarse(f) && (f.acc ?? 0) <= 100 && f.t - (trail[trail.length - 1]?.t ?? 0) >= 20) trail = [...trail.slice(-89), { t: f.t, lon: f.lon, lat: f.lat }];
       if (!(tracker.fix(f) || tracker.state.s !== null)) return;
       if (rec) fixes.push(toRow(f));
       if (AppState.currentState !== 'active') housekeep(f.t);

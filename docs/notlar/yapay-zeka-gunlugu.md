@@ -18,6 +18,8 @@ Araç: Claude Code. Kodun, çizimlerin ve bu belgelerin büyük bölümünü yap
 | 25 Aralık | Trenin hangi model olduğu nereden anlaşılır, kart olsun; dışının ve içinin görselleri olsun | Tren kartı, 8 fotoğraf (Wikimedia Commons) | CAF ekonomi bölümünün serbest fotoğrafı bulunamadı |
 | 25 Aralık | Kartı sanal iPhone'da da dene | Safari denemesine kart adımları eklendi | Seçili düğme ekran okuyucuya bildirilmiyordu, düzeltildi |
 | 26 Aralık | İsim Türk mitolojisinden esinlensin; **Temirka'yı öğrenci seçti**, logonun taslağını kendisi getirdi | Taslağı vektör olarak yeniden çizdi (`docs/logo`), simge ve ad değişti | İ'nin üstündeki yıldız yerine öğrencinin seçtiği konum iğnesi kondu |
+| 29 Aralık | Gerçek yolculukta bitirince uygulama çöktü; 10 saatlik kayıtta da çökmesin | Kaydın bilgi satırının kaybolabildiği bulundu, yazma sırası düzeltildi, bozuk kayıt kurtarılıyor, son 30 yolculuk saklanıyor | Eski sürüm sanal telefonda aynı dosyayla çöktü, yenisi 3,5 saatlik gerçek zamanlı denemeyi geçti |
+| 30 Aralık | Yıldızeli'nden sonra "hatta değilsin" dedi, çizim yanlış olabilir | Kayıt incelendi: neden çizim değil, uydu sanılan baz istasyonu konumlarıydı; takip düzeltildi, iki test eklendi | Kayıt eski ve yeni takiple yeniden oynatıldı |
 
 ## Senin eklemen gerekenler
 
