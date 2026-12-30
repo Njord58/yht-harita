@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
-      matrix: { surum: [36], saat: [0.2, 3.5] } # kısa olan betiği, uzun olan uygulamayı dener
+      matrix: { surum: [36], saat: [0.1, 3.5] } # kısa olan betiği, uzun olan uygulamayı dener
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

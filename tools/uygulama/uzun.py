@@ -19,7 +19,7 @@ bas_t, dur = time.time(), [False]
 def besle():
     while not dur[0]:
         i = min(len(YOL) - 1, int(time.time() - bas_t))
-        if i % 3600 < 3300 or i > SURE - 600: x, y = YOL[i]; adb("emu", "geo", "fix", f"{x:.6f}", f"{y:.6f}", "900", "8", "95")  # saatte 5 dakika konum yerinde donar, son 10 dakika hep akar
+        if i % 3600 < 3300 or i > SURE - 600: x, y = YOL[i]; adb("emu", "geo", "fix", f"{x:.6f}", f"{y:.6f}", "900", "8", "95" if i < len(YOL) - 1 else "0")  # saatte 5 dakika konum yerinde donar, son 10 dakika hep akar
         time.sleep(1)
 
 
@@ -39,11 +39,15 @@ while time.time() - bas_t < SURE + 60 and tamam[-1]:
     print(f"{(time.time() - bas_t) / 60:.0f} dk, toplam {al('TOTAL PSS')} KB, native {al('Native Heap')}, java {al('Java Heap')}, grafik {al('Graphics')}", flush=True)
     if not adb("shell", "pidof", PAKET).strip(): tamam.append(sonuc(f"u-{k}"))
 adb("shell", "input", "keyevent", "KEYCODE_WAKEUP"); adb("shell", "wm", "dismiss-keyguard"); time.sleep(4); tamam.append(sonuc("u1-vardi"))
-if not bas("Yolculuğu bitir", 8):
-    bas("Durak listesini aç", 8)  # düğme uzun durak listesinin altında
-    for _ in range(6): adb("shell", "input", "swipe", "500", "2000", "500", "1300", "200")
-    tamam.append(bas("Yolculuğu bitir", 15))
-time.sleep(10); dur[0] = True; tamam += [sonuc("u2-bitince"), "Hangi trendesin" in ekran()]
+# Düğme uzun durak listesinin altında; kaydırma bitmeden okunan yeri alt sekmelerin arkasında kalabilir, orada basılmaz
+for _ in range(10):
+    x = ekran()
+    if "Hangi trendesin" in x: break
+    m = re.search(r'text="Yolculuğu bitir"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+    if m and int(m[4]) < 2170: adb("shell", "input", "tap", str((int(m[1]) + int(m[3])) // 2), str((int(m[2]) + int(m[4])) // 2)); time.sleep(6)
+    elif "Durak listesini aç" in x: bas("Durak listesini aç", 5); time.sleep(3)
+    else: adb("shell", "input", "swipe", "500", "2000", "500", "1400", "600"); time.sleep(3)
+time.sleep(5); dur[0] = True; tamam += [sonuc("u2-bitince"), "Hangi trendesin" in ekran()]
 adb("shell", "am", "force-stop", PAKET); ac(); time.sleep(15); tamam.append(sonuc("u3-yeniden"))
 for _ in range(6): adb("shell", "input", "swipe", "500", "2000", "500", "1200", "200")
 time.sleep(1); sayi = [int(x) for x in re.findall(r"(\d+) ölçüm", ekran())]; print("listedeki ölçüm:", sayi); tamam += [any(x > SURE * 0.5 for x in sayi), sonuc("u4-liste")]
